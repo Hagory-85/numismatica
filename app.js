@@ -1,0 +1,933 @@
+/* DMA - Numismática para iPad y iPhone.
+   Trabaja con la «Copia DMA» del programa de PC (un .zip con dma.json y la carpeta imagenes/):
+   · «Cargar copia del PC»: el PC la crea con Archivo ▾ → Exportar para iPad/iPhone.
+   · «Enviar copia al PC»: la app crea otra igual y el PC la carga con Archivo ▾ → Importar desde iPad/iPhone.
+   Todo se guarda en el propio iPad/iPhone (IndexedDB); nada se sube a internet. */
+"use strict";
+
+// ============================================================================ datos fijos (como motor.py)
+const CAMPOS = [
+  ["indice", "Índice automático", "txt"], ["nombre", "Nombre", "txt"], ["pais", "País", "txt"],
+  ["periodo", "Serie / período", "txt"], ["asunto", "Asunto / conmemoración", "txt"], ["anio", "Año de emisión", "int"],
+  ["variante", "Variante / marca", "txt"], ["denominacion", "Denominación", "txt"], ["moneda", "Moneda", "txt"],
+  ["tirada", "Tirada", "txt"], ["ceca", "Ceca", "txt"], ["distribucion", "Distribución", "txt"],
+  ["catalogo1", "Nº World Coins (KM#)", "txt"], ["catalogo2", "Nº de catálogo", "txt"],
+  ["primer_anio", "Primer año de emisión", "int"], ["primera_fecha", "Primera fecha de emisión", "fecha"],
+  ["ultimo_anio", "Último año de emisión", "int"], ["ultima_fecha", "Última fecha de emisión", "fecha"],
+  ["composicion", "Composición", "txt"], ["comp_detalles", "Detalles de composición", "txt"], ["peso", "Peso (g)", "num"],
+  ["diametro", "Diámetro (mm)", "num"], ["grosor", "Grosor (mm)", "num"], ["borde", "Canto", "txt"],
+  ["listel", "Listel", "txt"], ["forma", "Forma", "txt"], ["orientacion", "Orientación", "txt"],
+  ["anverso", "Anverso", "txt"], ["reverso", "Reverso", "txt"], ["numero_ucoin", "Nº uCoin", "txt"],
+  ["indice_personal", "Índice personalizado", "txt"], ["pcgs", "Código PCGS", "txt"], ["rareza", "Escala de rareza", "txt"],
+  ["tengo", "Tengo", "bool"], ["deseo", "Deseo", "bool"], ["intercambio", "Intercambio", "bool"], ["vender", "Vender", "bool"],
+  ["condicion", "Condición", "txt"], ["tema", "Palabras clave", "txt"], ["grading_empresa", "Empresa de gradación", "txt"],
+  ["grading_numero", "Nº de certificado", "txt"], ["grado", "Grado", "txt"], ["ubicacion", "Ubicación", "txt"],
+  ["etiqueta", "Etiqueta", "txt"], ["color", "Color (uCoin)", "txt"], ["comentario", "Comentario", "txt"],
+  ["cantidad", "Cantidad que tengo", "int"], ["cant_deseo", "Cantidad deseada", "int"],
+  ["cant_intercambio", "Cantidad para intercambio", "int"], ["cant_venta", "Cantidad para vender", "int"],
+  ["reemplazar", "Necesita reemplazarse", "bool"], ["valor_ucoin", "Valor de catálogo (uCoin) €", "num"],
+  ["valor_propio", "Valor estimado propio €", "num"], ["fecha_compra", "Fecha de compra", "fecha"],
+  ["precio_compra", "Precio pagado €", "num"], ["vendedor", "Comprada a", "txt"], ["vendida", "Vendida", "bool"],
+  ["fecha_venta", "Fecha de venta", "fecha"], ["precio_venta", "Precio de venta €", "num"], ["comprador", "Vendida a", "txt"],
+  ["img_anverso", "Imagen anverso", "txt"], ["img_reverso", "Imagen reverso", "txt"],
+  ["alta", "Registro agregado", "fecha"], ["modificado", "Última modificación", "fecha"],
+];
+const TIPO = Object.fromEntries(CAMPOS.map(([c, , t]) => [c, t]));
+const ETQ = Object.fromEntries(CAMPOS.map(([c, e]) => [c, e]));
+const ESTADOS = [["tengo", "Tengo", "TENGO"], ["deseo", "Deseo", "DESEO"], ["intercambio", "Intercambio", "CAMBIO"],
+  ["vender", "Vender", "VENTA"]];
+const CONDICIONES = ["", "P", "FR", "AG", "G", "VG", "F", "VF", "XF", "AU", "UNC", "BU", "PRF"];
+const CONDICION_ES = { P: "Pobre", FR: "Regular", AG: "Casi bien", G: "Bien (BC-)", VG: "Muy bien (BC)",
+  F: "Bien conservada (BC+)", VF: "Muy bien conservada (MBC)", XF: "Excelente (EBC)", AU: "Casi sin circular (EBC+)",
+  UNC: "Sin circular (SC)", BU: "Brillante sin circular (SC/FDC)", PRF: "Proof (prueba)" };
+const LISTAS_FIJAS = {
+  condicion: CONDICIONES,
+  distribucion: ["Circulación", "Conmemorativa", "Conmemorativa de circulación", "Producto numismático", "BU (cartera)",
+    "Proof", "Rollo", "Set anual", "Lingote"],
+  composicion: ["Bimetálica", "Cuproníquel", "Níquel-latón", "Acero recubierto de cobre", "Aluminio", "Bronce", "Latón",
+    "Cobre", "Níquel", "Plata", "Oro", "Platino", "Acero", "Zinc"],
+  comp_detalles: ["Anillo de cuproníquel, centro de níquel-latón", "Anillo de níquel-latón, centro de cuproníquel",
+    "Plata 925", "Plata 999", "Oro 916", "Oro 999"],
+  borde: ["Liso", "Estriado", "Estriado con leyenda", "Estrías interrumpidas", "Leyenda", "Ondulado", "Decorado", "Seguridad"],
+  listel: ["Elevado, sin decorar", "Elevado, decorado", "Sin listel", "Perlado"],
+  forma: ["Circular", "Circular con agujero", "Poligonal", "Ondulada", "Cuadrada", "Irregular"],
+  orientacion: ["", "Medalla ↑↑", "Moneda ↑↓", "Variable"],
+  rareza: ["", "R0 · Común", "R1 · Poco común", "R2 · Escasa", "R3 · Rara", "R4 · Muy rara", "R5 · Extremadamente rara"],
+  grading_empresa: ["PCGS", "NGC", "ANACS", "ICG", "SEGS"],
+};
+const SOLO_LISTA = new Set(["condicion", "orientacion", "rareza"]);   // desplegable cerrado
+const LISTAS_DINAMICAS = new Set(["pais", "periodo", "moneda", "denominacion", "asunto", "ceca", "composicion",
+  "comp_detalles", "borde", "listel", "forma", "tema", "ubicacion", "etiqueta", "color", "distribucion", "anverso",
+  "reverso", "tirada", "grading_empresa"]);
+const VER_POR = [["pais", "País"], ["periodo", "Serie / período"], ["moneda", "Moneda"], ["denominacion", "Denominación"],
+  ["anio", "Año de emisión"], ["decada", "Década"], ["asunto", "Asunto / conmemoración"], ["condicion", "Condición"],
+  ["composicion", "Composición"], ["distribucion", "Distribución"], ["ceca", "Ceca"], ["forma", "Forma"],
+  ["rareza", "Escala de rareza"], ["tema", "Palabras clave"], ["ubicacion", "Ubicación"], ["etiqueta", "Etiqueta"]];
+const VALORES_ESTAD = [["registros", "Nº de registros", false], ["cantidad", "Cantidad que tengo", false],
+  ["valor", "Valor estimado", true], ["pagado", "Precio de compra", true], ["cobrado", "Valor de venta", true],
+  ["catalogo", "Valor de catálogo", true]];
+const SIN_DEFINIR = "(sin definir)";
+const CAMPOS_BUSQUEDA = ["indice", "nombre", "pais", "periodo", "moneda", "denominacion", "anio", "variante", "asunto",
+  "catalogo1", "catalogo2", "comentario", "etiqueta", "ubicacion", "ceca", "tema", "composicion", "numero_ucoin",
+  "indice_personal"];
+// formulario: (sección, [campos]) — como las pestañas de la ficha del PC
+const SECCIONES = [
+  ["General", ["nombre", "pais", "periodo", "asunto", "anio", "variante", "denominacion", "moneda", "tirada", "ceca", "distribucion"]],
+  ["Estado", ["tengo", "deseo", "intercambio", "vender", "condicion", "reemplazar"]],
+  ["Cantidades y valor", ["cantidad", "cant_deseo", "cant_intercambio", "cant_venta", "valor_ucoin", "valor_propio"]],
+  ["Catálogo e índices", ["catalogo1", "catalogo2", "numero_ucoin", "indice", "indice_personal", "pcgs", "rareza"]],
+  ["Emisión", ["primer_anio", "primera_fecha", "ultimo_anio", "ultima_fecha"]],
+  ["Tamaño / forma", ["composicion", "comp_detalles", "peso", "diametro", "grosor", "borde", "listel", "forma", "orientacion"]],
+  ["Motivo", ["anverso", "reverso"]],
+  ["Gradación profesional", ["grading_empresa", "grading_numero", "grado"]],
+  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+];
+const AYUDAS = { nombre: "Vacío = se forma solo (denominación y asunto).", valor_propio: "Si lo rellenas, manda sobre el de catálogo.",
+  catalogo1: "Ej.: KM# 336 (Krause)", indice: "Vacío = el siguiente número." };
+const BUSQUEDA_WEB = [["uCoin", "https://www.google.com/search?q=site%3Aucoin.net+"],
+  ["Numista", "https://es.numista.com/catalogue/index.php?r="], ["eBay", "https://www.ebay.es/sch/i.html?_nkw="],
+  ["todocoleccion", "https://www.todocoleccion.net/buscador?bu="]];
+const FORMATO = "DMA-Numismatica";
+const POR_PAGINA = 120;
+
+// ============================================================================ utilidades
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const vacio = (x) => x === null || x === undefined || (typeof x === "string" && x.trim() === "");
+const normalizar = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function aNumero(x) {
+  if (vacio(x) || typeof x === "boolean") return null;
+  if (typeof x === "number") return x;
+  let s = String(x).trim().replace(/[€$\s]/g, "");
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+const aEntero = (x) => { const n = aNumero(x); return n === null ? null : Math.round(n); };
+function aFecha(x) {
+  if (vacio(x)) return null;
+  const s = String(x).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  if (m) { const a = m[3].length === 2 ? "20" + m[3] : m[3]; return `${a}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+  return null;
+}
+const fechaTxt = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ""); };
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtEur = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const euros = (x) => (x === null || x === undefined ? "—" : fmtEur.format(x) + " €");
+const numTxt = (x) => (x === null || x === undefined ? "" : Number.isInteger(x) ? String(x) : String(x).replace(".", ","));
+const entero = (n) => new Intl.NumberFormat("es-ES").format(n);
+function convertir(c, v) {
+  const t = TIPO[c] || "txt";
+  if (t === "int") return aEntero(v);
+  if (t === "num") return aNumero(v);
+  if (t === "fecha") return aFecha(v);
+  if (t === "bool") return v ? 1 : 0;
+  return vacio(v) ? null : String(v).trim();
+}
+const valorUnitario = (m) => (m.valor_propio !== null && m.valor_propio !== undefined ? m.valor_propio : m.valor_ucoin ?? null);
+const unidades = (m) => (!m.tengo ? 0 : m.cantidad === null || m.cantidad === undefined ? 1 : m.cantidad);
+function nombreAuto(m) {
+  let base = [m.denominacion, m.variante].filter((x) => !vacio(x)).join(" ");
+  if (m.asunto) base = base ? `${base} (${m.asunto})` : m.asunto;
+  return base || m.pais || "(sin nombre)";
+}
+const titulo = (m) => m.nombre || nombreAuto(m);
+const claveTipo = (m) => ["pais", "denominacion", "anio", "variante", "catalogo1", "asunto"].map((k) => normalizar(m[k])).join("|");
+function valorVerPor(m, clave) {
+  if (clave === "decada") return m.anio ? `${Math.floor(m.anio / 10) * 10}s` : SIN_DEFINIR;
+  return vacio(m[clave]) ? SIN_DEFINIR : String(m[clave]);
+}
+function condicionTxt(c) { return c ? (CONDICION_ES[c] ? `${c} · ${CONDICION_ES[c]}` : c) : ""; }
+
+// ============================================================================ almacenamiento (IndexedDB)
+const BD = (() => {
+  let abierta;
+  function abrir() {
+    if (abierta) return abierta;
+    abierta = new Promise((ok, mal) => {
+      const r = indexedDB.open("dma-numismatica", 1);
+      r.onupgradeneeded = () => { const db = r.result; db.createObjectStore("kv"); db.createObjectStore("img"); db.createObjectStore("mini"); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => mal(r.error);
+    });
+    return abierta;
+  }
+  async function op(almacen, modo, fn) {
+    const db = await abrir();
+    return new Promise((ok, mal) => {
+      const tx = db.transaction(almacen, modo);
+      const res = fn(tx.objectStore(almacen));
+      tx.oncomplete = () => ok(res && "result" in res ? res.result : undefined);
+      tx.onerror = () => mal(tx.error);
+      tx.onabort = () => mal(tx.error || new Error("Sin espacio en el dispositivo"));
+    });
+  }
+  return {
+    leer: (al, k) => op(al, "readonly", (s) => s.get(k)),
+    poner: (al, k, v) => op(al, "readwrite", (s) => s.put(v, k)),
+    quitar: (al, k) => op(al, "readwrite", (s) => s.delete(k)),
+    vaciar: (al) => op(al, "readwrite", (s) => s.clear()),
+    claves: (al) => op(al, "readonly", (s) => s.getAllKeys()),
+    async ponerVarios(al, pares) {
+      const db = await abrir();
+      return new Promise((ok, mal) => {
+        const tx = db.transaction(al, "readwrite");
+        const s = tx.objectStore(al);
+        for (const [k, v] of pares) s.put(v, k);
+        tx.oncomplete = ok; tx.onerror = () => mal(tx.error); tx.onabort = () => mal(tx.error || new Error("Sin espacio en el dispositivo"));
+      });
+    },
+  };
+})();
+
+// ============================================================================ estado
+let D = null;                 // {formato, version, origen, creado, monedas, compras, ventas, catalogo, cargada, enviada, cambios}
+let MON = [];                 // monedas con totales de compras/ventas
+const urls = new Map();       // nombre de imagen → objectURL (miniatura o grande)
+const filtro = { texto: "", estado: "todas", verPor: "", valor: "", orden: "nombre", mostrar: POR_PAGINA };
+const estad = { verPor: "pais", valor: "registros", orden: "nombre", sinDefinir: true };
+let editando = null;          // {id, datos, compras, ventas, fotos: {img_anverso: nombre|null}}
+
+function calcular() {
+  const tot = {};
+  for (const [t, k] of [["compras", "pagado"], ["ventas", "cobrado"]]) {
+    for (const f of D[t]) {
+      const d = (tot[f.moneda_id] ||= {});
+      d[k] = (d[k] || 0) + (f.cantidad ?? 1) * (f.valor ?? 0);
+      d["f_" + t] = (d["f_" + t] || 0) + 1;
+    }
+  }
+  MON = D.monedas.map((m) => {
+    const d = tot[m.id] || {};
+    return { ...m, pagado: d.f_compras ? d.pagado : null, cobrado: d.f_ventas ? d.cobrado : null };
+  });
+}
+async function guardarEstado(cambio = true) {
+  if (cambio) D.cambios = true;
+  await BD.poner("kv", "datos", D);
+  calcular();
+}
+function siguienteIndice() {
+  let max = 0;
+  for (const m of D.monedas) if (/^\d+$/.test(m.indice || "")) max = Math.max(max, parseInt(m.indice, 10));
+  return String(max + 1).padStart(7, "0");
+}
+
+// ============================================================================ imágenes
+async function urlImagen(nombre, grande = false) {
+  if (!nombre) return null;
+  const clave = (grande ? "G:" : "M:") + nombre;
+  if (urls.has(clave)) return urls.get(clave);
+  let blob = grande ? null : await BD.leer("mini", nombre);
+  if (!blob) {
+    const orig = await BD.leer("img", nombre);
+    if (!orig) return null;
+    if (grande) blob = orig;
+    else {
+      blob = (await reducir(orig, 240, 0.8)) || orig;
+      BD.poner("mini", nombre, blob).catch(() => {});
+    }
+  }
+  const u = URL.createObjectURL(blob);
+  urls.set(clave, u);
+  return u;
+}
+function cargarImagen(blob) {
+  return new Promise((ok, mal) => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); ok(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); mal(new Error("No se puede leer la imagen")); };
+    im.src = u;
+  });
+}
+async function reducir(blob, lado, calidad = 0.85) {
+  try {
+    const im = await cargarImagen(blob);
+    const k = Math.min(1, lado / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.naturalWidth * k));
+    c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    return await new Promise((ok) => c.toBlob(ok, "image/jpeg", calidad));
+  } catch { return null; }
+}
+const observador = "IntersectionObserver" in window ? new IntersectionObserver((ents) => {
+  for (const e of ents) if (e.isIntersecting) { observador.unobserve(e.target); pintarFoto(e.target); }
+}, { rootMargin: "300px" }) : null;
+async function pintarFoto(el) {
+  const u = await urlImagen(el.dataset.img, el.dataset.grande === "1");
+  if (u) { el.src = u; el.classList.remove("sin"); }
+}
+function activarFotos(raiz) {
+  raiz.querySelectorAll("img[data-img]").forEach((el) => (observador ? observador.observe(el) : pintarFoto(el)));
+}
+const fotoHtml = (nombre, cls = "foto", grande = false) =>
+  nombre ? `<img class="${cls}" data-img="${esc(nombre)}" data-grande="${grande ? 1 : 0}" alt="">`
+    : `<div class="${cls} sin hueco">sin foto</div>`;
+
+// ============================================================================ interfaz común
+function aviso(txt, ms = 2600) {
+  const a = document.createElement("div");
+  a.className = "aviso"; a.textContent = txt;
+  document.body.appendChild(a);
+  setTimeout(() => a.remove(), ms);
+}
+function hoja(titulo, opciones, texto) {
+  return new Promise((ok) => {
+    const v = document.createElement("div");
+    v.className = "velo";
+    v.innerHTML = `<div class="hoja">${titulo ? `<h3>${esc(titulo)}</h3>` : ""}${texto ? `<p>${texto}</p>` : ""}${opciones.map((o, i) =>
+      `<button class="op ${o.malo ? "malo" : ""}" data-i="${i}">${esc(o.txt)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</button>`).join("")}
+      <button class="op" data-i="-1" style="text-align:center;color:var(--texto2)">Cancelar</button></div>`;
+    v.addEventListener("click", (e) => {
+      const b = e.target.closest("button.op");
+      if (!b && e.target !== v) return;
+      v.remove();
+      ok(b ? Number(b.dataset.i) : -1);
+    });
+    document.body.appendChild(v);
+  });
+}
+async function confirmar(titulo, texto, si = "Sí", malo = false) {
+  return (await hoja(titulo, [{ txt: si, malo }], texto)) === 0;
+}
+function progreso(txt) {
+  let p = $(".progreso");
+  if (txt === null) { p?.remove(); return; }
+  if (!p) { p = document.createElement("div"); p.className = "progreso"; p.innerHTML = "<div></div>"; document.body.appendChild(p); }
+  p.firstChild.textContent = txt;
+}
+function cabecera({ titulo: t, atras = false, botones = "", herramientas = "" }) {
+  $("#titulo").innerHTML = t;
+  $("#atras").classList.toggle("oculto", !atras);
+  $("#botonesCab").innerHTML = botones;
+  $("#herramientas").innerHTML = herramientas;
+}
+function marcarPie(r) {
+  document.querySelectorAll("nav.pie button").forEach((b) => b.classList.toggle("si", b.dataset.ir === r));
+}
+
+// ============================================================================ rutas
+function ir(ruta) { if (location.hash !== "#" + ruta) location.hash = ruta; else pintar(); }
+window.addEventListener("hashchange", () => pintar());
+$("#atras").addEventListener("click", () => history.length > 1 ? history.back() : ir("coleccion"));
+document.querySelectorAll("nav.pie button").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
+$("#menu").addEventListener("click", menu);
+
+async function pintar() {
+  window.scrollTo(0, 0);
+  const [r, arg] = location.hash.replace(/^#/, "").split("/");
+  $("#pie").classList.toggle("oculto", !D);
+  if (!D) return portada();
+  if (r !== "editar" && r !== "nueva") editando = null;
+  marcarPie(r || "inicio");
+  if (r === "coleccion") return vistaColeccion();
+  if (r === "moneda") return vistaMoneda(Number(arg));
+  if (r === "editar") return vistaEditar(Number(arg));
+  if (r === "nueva") return vistaEditar(null, arg ? Number(arg) : null);
+  if (r === "estadisticas") return vistaEstadisticas();
+  return vistaInicio();
+}
+
+// ============================================================================ portada
+function portada() {
+  cabecera({ titulo: "DMA - Numismática" });
+  $("#vista").innerHTML = `<div class="portada">
+    <img src="icono-192.png" alt="">
+    <h2>Tu colección en el iPad y el iPhone</h2>
+    <p>En el programa del PC: <b>Archivo ▾ → Exportar para iPad/iPhone</b>. Pasa el archivo <b>.zip</b> al iPad
+    (AirDrop, iCloud Drive, correo…) y cárgalo aquí.</p>
+    <button class="boton pri" id="cargar">Cargar copia del PC…</button>
+    <button class="boton" id="vaciaNueva">Empezar una colección vacía</button>
+    <p style="font-size:13px">Los datos se quedan en este dispositivo: no se suben a ningún sitio.</p></div>`;
+  $("#cargar").onclick = () => $("#elegirCopia").click();
+  $("#vaciaNueva").onclick = async () => {
+    D = { formato: FORMATO, version: 1, origen: "iPad", creado: new Date().toISOString().slice(0, 19), monedas: [],
+      compras: [], ventas: [], catalogo: null, cargada: hoy(), cambios: false };
+    await guardarEstado(false);
+    ir("inicio");
+  };
+}
+
+// ============================================================================ inicio
+function vistaInicio() {
+  cabecera({ titulo: `DMA - Numismática` });
+  const tengo = MON.filter((m) => m.tengo);
+  const uds = MON.reduce((s, m) => s + unidades(m), 0);
+  const valor = MON.reduce((s, m) => s + (valorUnitario(m) || 0) * unidades(m), 0);
+  const pagado = MON.reduce((s, m) => s + (m.pagado || 0), 0);
+  const cobrado = MON.reduce((s, m) => s + (m.cobrado || 0), 0);
+  const paises = new Set(tengo.filter((m) => m.pais).map((m) => m.pais));
+  const distintas = new Set(tengo.map(claveTipo)).size;
+  const anios = tengo.map((m) => m.anio).filter(Boolean);
+  const porPais = {};
+  for (const m of tengo) {
+    const p = (porPais[m.pais || "(sin país)"] ||= { f: 0, u: 0, v: 0 });
+    p.f++; p.u += unidades(m); p.v += (valorUnitario(m) || 0) * unidades(m);
+  }
+  const top = Object.entries(porPais).sort((a, b) => b[1].f - a[1].f).slice(0, 12);
+  const maxF = top.length ? top[0][1].f : 1;
+  const cond = {};
+  for (const m of tengo) { const c = m.condicion || "Sin indicar"; cond[c] = (cond[c] || 0) + unidades(m); }
+  const orden = (c) => { const i = CONDICIONES.indexOf(c); return i < 0 ? 99 : i; };
+  const condOrd = Object.entries(cond).sort((a, b) => orden(b[0]) - orden(a[0]));
+  const ultimas = [...MON].sort((a, b) => String(b.alta || "").localeCompare(String(a.alta || "")) || b.id - a.id).slice(0, 8);
+  const est = ESTADOS.map(([k, n]) => [k, n, MON.filter((m) => m[k]).length]);
+  const aviso_ = D.cambios ? `<div class="panel"><div style="padding:12px 14px">Tienes cambios que aún no has enviado al PC.
+    <button class="boton pri" id="enviarYa" style="margin-left:8px">Enviar copia al PC</button></div></div>` : "";
+  $("#vista").innerHTML = `${aviso_}
+  <div class="cifras">
+    <div class="cifra"><span>Fichas</span><b>${entero(MON.length)}</b></div>
+    <div class="cifra"><span>Monedas que tengo</span><b>${entero(uds)}</b></div>
+    <div class="cifra"><span>Distintas</span><b>${entero(distintas)}</b></div>
+    <div class="cifra"><span>Países</span><b>${entero(paises.size)}</b></div>
+    <div class="cifra dinero"><span>Valor estimado</span><b>${euros(valor)}</b></div>
+    <div class="cifra dinero"><span>Pagado</span><b>${euros(pagado)}</b></div>
+    <div class="cifra dinero"><span>Vendido</span><b>${euros(cobrado)}</b></div>
+    <div class="cifra"><span>Años</span><b>${anios.length ? `${Math.min(...anios)}–${Math.max(...anios)}` : "—"}</b></div>
+  </div>
+  <div class="panel"><h2>Estado</h2><div class="enlaces">${est.map(([k, n, c]) =>
+    `<a href="#coleccion" data-estado="${k}">${n}: <b>${entero(c)}</b></a>`).join("")}</div></div>
+  <div class="dos">
+    <div class="panel"><h2>Por país</h2><table>${top.map(([p, d]) => `<tr><td><a href="#coleccion" data-pais="${esc(p)}"
+      style="color:inherit;text-decoration:none">${esc(p)}</a><div class="bar" style="width:${(d.f / maxF) * 100}%"></div></td>
+      <td class="n">${entero(d.f)} fichas<br><small style="color:var(--texto2)">${euros(d.v)}</small></td></tr>`).join("") ||
+      `<tr><td class="vacio">Sin monedas</td></tr>`}</table></div>
+    <div class="panel"><h2>Condición (unidades)</h2><table>${condOrd.map(([c, n]) =>
+      `<tr><td>${esc(condicionTxt(c === "Sin indicar" ? "" : c) || c)}</td><td class="n">${entero(n)}</td></tr>`).join("") ||
+      `<tr><td class="vacio">Sin monedas</td></tr>`}</table></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>Últimas añadidas</h2><div style="padding:8px" class="rejilla">
+    ${ultimas.map(tarjeta).join("") || `<div class="vacio">Todavía no hay monedas. Pulsa «Nueva».</div>`}</div></div>`;
+  activarFotos($("#vista"));
+  $("#enviarYa")?.addEventListener("click", enviarCopia);
+  $("#vista").querySelectorAll("[data-estado]").forEach((a) => a.addEventListener("click", () => {
+    Object.assign(filtro, { estado: a.dataset.estado, verPor: "", valor: "", texto: "", mostrar: POR_PAGINA });
+  }));
+  $("#vista").querySelectorAll("[data-pais]").forEach((a) => a.addEventListener("click", () => {
+    Object.assign(filtro, { estado: "todas", verPor: "pais", valor: a.dataset.pais === "(sin país)" ? SIN_DEFINIR : a.dataset.pais, texto: "", mostrar: POR_PAGINA });
+  }));
+  enlazarTarjetas();
+}
+
+// ============================================================================ colección
+function tarjeta(m) {
+  const sub = [m.pais, m.anio, m.ceca].filter((x) => !vacio(x)).join(" · ");
+  const chips = ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("");
+  const cond = m.condicion ? `<span class="chip gris">${esc(m.condicion)}</span>` : "";
+  const cant = m.tengo && (m.cantidad ?? 1) > 1 ? `<span class="chip gris">×${m.cantidad}</span>` : "";
+  const v = valorUnitario(m);
+  return `<button class="mon" data-id="${m.id}"><span class="fotos">${fotoHtml(m.img_anverso)}${fotoHtml(m.img_reverso)}</span>
+    <span class="datos"><span class="tit">${esc(titulo(m))}</span><span class="sub">${esc(sub)}</span>
+    <span class="chips">${chips}${cond}${cant}${v !== null ? `<span class="precio">${euros(v)}</span>` : ""}</span></span></button>`;
+}
+function enlazarTarjetas() {
+  $("#vista").querySelectorAll(".mon").forEach((b) => b.addEventListener("click", () => ir("moneda/" + b.dataset.id)));
+}
+function filtradas() {
+  const terminos = normalizar(filtro.texto).split(/\s+/).filter(Boolean);
+  let l = MON.filter((m) => {
+    if (filtro.estado === "ninguno" ? ESTADOS.some(([k]) => m[k]) : filtro.estado !== "todas" && !m[filtro.estado]) return false;
+    if (filtro.verPor && filtro.valor !== "" && valorVerPor(m, filtro.verPor) !== filtro.valor) return false;
+    if (terminos.length) {
+      const t = normalizar(CAMPOS_BUSQUEDA.map((k) => m[k] ?? "").join(" ") + " " + titulo(m));
+      return terminos.every((x) => t.includes(x));
+    }
+    return true;
+  });
+  const cmpTxt = (a, b) => normalizar(a).localeCompare(normalizar(b), "es");
+  const ord = {
+    nombre: (a, b) => cmpTxt(a.pais, b.pais) || cmpTxt(a.moneda, b.moneda) || (b.anio || 0) - (a.anio || 0) || a.id - b.id,
+    titulo: (a, b) => cmpTxt(titulo(a), titulo(b)),
+    anio: (a, b) => (a.anio || 9999) - (b.anio || 9999) || cmpTxt(a.pais, b.pais),
+    anio_desc: (a, b) => (b.anio || 0) - (a.anio || 0) || cmpTxt(a.pais, b.pais),
+    valor: (a, b) => (valorUnitario(b) || 0) - (valorUnitario(a) || 0),
+    alta: (a, b) => String(b.alta || "").localeCompare(String(a.alta || "")) || b.id - a.id,
+    indice: (a, b) => String(a.indice || "").localeCompare(String(b.indice || "")),
+  }[filtro.orden];
+  return l.sort(ord);
+}
+function vistaColeccion() {
+  const grupos = filtro.verPor ? contarGrupos(filtro.verPor) : [];
+  cabecera({
+    titulo: "Colección",
+    herramientas: `<div class="barra"><input type="search" id="buscar" placeholder="Buscar (país, año, asunto, KM#…)" value="${esc(filtro.texto)}">
+      <select id="orden" aria-label="Orden">${[["nombre", "País y moneda"], ["titulo", "Nombre"], ["anio", "Año ↑"], ["anio_desc", "Año ↓"],
+        ["valor", "Valor"], ["alta", "Últimas añadidas"], ["indice", "Índice"]].map(([k, n]) =>
+        `<option value="${k}" ${k === filtro.orden ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="barra"><select id="verPor" aria-label="Ver por"><option value="">Ver por…</option>${VER_POR.map(([k, n]) =>
+        `<option value="${k}" ${k === filtro.verPor ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <select id="valor" aria-label="Valor" ${filtro.verPor ? "" : "disabled"} style="flex:1 1 auto;max-width:none">
+        <option value="">${filtro.verPor ? "Todos" : "—"}</option>${grupos.map(([g, n]) =>
+        `<option value="${esc(g)}" ${g === filtro.valor ? "selected" : ""}>${esc(g)} (${n})</option>`).join("")}</select></div>
+      <div class="seg" id="seg">${[["todas", "Todas"], ...ESTADOS.map(([k, n]) => [k, n])].map(([k, n]) =>
+        `<button data-e="${k}" class="${k === filtro.estado ? "si" : ""}">${n}</button>`).join("")}</div>`,
+  });
+  const pintarLista = () => {
+    const l = filtradas();
+    const vis = l.slice(0, filtro.mostrar);
+    $("#vista").innerHTML = `<div class="info"><span>${entero(l.length)} de ${entero(MON.length)} fichas</span>
+      <span>${euros(l.reduce((s, m) => s + (valorUnitario(m) || 0) * unidades(m), 0))}</span></div>
+      ${l.length ? `<div class="rejilla">${vis.map(tarjeta).join("")}</div>` : `<div class="vacio">No hay monedas con este filtro.</div>`}
+      ${l.length > vis.length ? `<button class="mas" id="mas">Mostrar más (${entero(l.length - vis.length)} más)</button>` : ""}`;
+    activarFotos($("#vista"));
+    enlazarTarjetas();
+    $("#mas")?.addEventListener("click", () => { filtro.mostrar += POR_PAGINA * 2; pintarLista(); });
+  };
+  let espera;
+  $("#buscar").addEventListener("input", (e) => {
+    clearTimeout(espera);
+    espera = setTimeout(() => { filtro.texto = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); }, 180);
+  });
+  $("#orden").onchange = (e) => { filtro.orden = e.target.value; pintarLista(); };
+  $("#verPor").onchange = (e) => { filtro.verPor = e.target.value; filtro.valor = ""; filtro.mostrar = POR_PAGINA; vistaColeccion(); };
+  $("#valor").onchange = (e) => { filtro.valor = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); };
+  $("#seg").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    filtro.estado = b.dataset.e; filtro.mostrar = POR_PAGINA;
+    $("#seg").querySelectorAll("button").forEach((x) => x.classList.toggle("si", x === b));
+    pintarLista();
+  }));
+  pintarLista();
+}
+function contarGrupos(clave) {
+  const n = {};
+  for (const m of MON) { const g = valorVerPor(m, clave); n[g] = (n[g] || 0) + 1; }
+  return Object.entries(n).sort((a, b) => ordenGrupo(a[0], clave, b[0]));
+}
+function ordenGrupo(a, clave, b) {
+  if (a === SIN_DEFINIR) return 1;
+  if (b === SIN_DEFINIR) return -1;
+  if (clave === "anio" || clave === "decada") return parseInt(a, 10) - parseInt(b, 10);
+  return normalizar(a).localeCompare(normalizar(b), "es");
+}
+
+// ============================================================================ ficha
+const DETALLES = [
+  ["General", ["pais", "periodo", "asunto", "anio_var", "denominacion", "moneda", "tirada", "ceca", "distribucion"]],
+  ["Estado", ["estado_txt", "condicion_txt", "grado_txt", "reemplazar_txt", "cantidades_txt"]],
+  ["Valores", ["valor_t", "valor_ucoin_t", "pagado_t", "cobrado_t"]],
+  ["Catálogo", ["catalogo1", "catalogo2", "numero_ucoin"]],
+  ["Tamaño / forma", ["composicion", "comp_detalles", "peso_t", "diametro_t", "grosor_t", "borde", "listel", "forma", "orientacion"]],
+  ["Motivo", ["anverso", "reverso"]],
+  ["Emisión", ["primer_anio", "primera_fecha_t", "ultimo_anio", "ultima_fecha_t"]],
+  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+  ["Otros", ["indice", "indice_personal", "pcgs", "rareza", "alta_t", "modificado_t"]],
+];
+const ETQ_DET = { anio_var: "Año de emisión", estado_txt: "Estado", condicion_txt: "Condición", grado_txt: "Gradación",
+  reemplazar_txt: "Reemplazar", cantidades_txt: "Cantidades", valor_t: "Valor estimado", valor_ucoin_t: "Valor de catálogo",
+  pagado_t: "Precio de compra", cobrado_t: "Valor de venta", peso_t: "Peso", diametro_t: "Diámetro", grosor_t: "Grosor",
+  primera_fecha_t: "Primera fecha", ultima_fecha_t: "Última fecha", alta_t: "Registro agregado", modificado_t: "Última modificación",
+  indice: "Índice", catalogo1: "Nº World Coins" };
+function datosDetalle(m) {
+  const d = { ...m };
+  d.anio_var = [m.anio, m.variante].filter((x) => !vacio(x)).join(" ");
+  d.estado_txt = ESTADOS.filter(([k]) => m[k]).map(([, n]) => n).join(", ");
+  d.condicion_txt = condicionTxt(m.condicion);
+  d.grado_txt = [m.grading_empresa, m.grado, m.grading_numero ? `nº ${m.grading_numero}` : ""].filter(Boolean).join(" · ");
+  d.reemplazar_txt = m.reemplazar ? "Sí" : "";
+  const c = [];
+  if (m.tengo) c.push(`tengo ${m.cantidad ?? 1}`);
+  if (m.cant_deseo) c.push(`deseo ${m.cant_deseo}`);
+  if (m.cant_intercambio) c.push(`intercambio ${m.cant_intercambio}`);
+  if (m.cant_venta) c.push(`vender ${m.cant_venta}`);
+  d.cantidades_txt = c.join(" · ");
+  const v = valorUnitario(m);
+  d.valor_t = v !== null ? `${euros(v)}${unidades(m) > 1 ? ` (×${unidades(m)} = ${euros(v * unidades(m))})` : ""}` : "";
+  d.valor_ucoin_t = m.valor_ucoin !== null && m.valor_ucoin !== undefined ? euros(m.valor_ucoin) : "";
+  d.pagado_t = m.pagado !== null ? euros(m.pagado) : "";
+  d.cobrado_t = m.cobrado !== null ? euros(m.cobrado) : "";
+  d.peso_t = m.peso !== null && m.peso !== undefined ? numTxt(m.peso) + " g" : "";
+  d.diametro_t = m.diametro !== null && m.diametro !== undefined ? numTxt(m.diametro) + " mm" : "";
+  d.grosor_t = m.grosor !== null && m.grosor !== undefined ? numTxt(m.grosor) + " mm" : "";
+  for (const k of ["primera_fecha", "ultima_fecha", "alta", "modificado"]) d[k + "_t"] = fechaTxt(m[k]);
+  return d;
+}
+function vistaMoneda(id) {
+  const m = MON.find((x) => x.id === id);
+  if (!m) return ir("coleccion");
+  const d = datosDetalle(m);
+  const secciones = DETALLES.map(([g, ks]) => {
+    const filas = ks.filter((k) => !vacio(d[k])).map((k) => `<dt>${esc(ETQ_DET[k] || ETQ[k] || k)}</dt><dd>${esc(d[k])}</dd>`).join("");
+    return filas ? `<div class="panel"><h2>${g}</h2><dl>${filas}</dl></div>` : "";
+  });
+  const movs = (t, n) => {
+    const l = D[t].filter((f) => f.moneda_id === id);
+    return l.length ? `<div class="panel"><h2>${n}</h2><table><tr><th>Fecha</th><th class="n">Cant.</th><th class="n">Precio</th><th>${t === "compras" ? "Comprada a" : "Vendida a"}</th></tr>
+      ${l.map((f) => `<tr><td>${esc(fechaTxt(f.fecha))}</td><td class="n">${f.cantidad ?? ""}</td><td class="n">${f.valor !== null && f.valor !== undefined ? euros(f.valor) : ""}</td><td>${esc(f.persona || "")}</td></tr>`).join("")}</table></div>` : "";
+  };
+  const q = encodeURIComponent([m.pais, m.denominacion, m.anio, m.asunto].filter((x) => !vacio(x)).join(" "));
+  cabecera({ titulo: esc(titulo(m)), atras: true, botones: `<button class="bcab pri" id="editar">Editar</button>` });
+  $("#vista").innerHTML = `
+    ${m.img_anverso || m.img_reverso ? `<div class="grandes"><figure>${fotoHtml(m.img_anverso, "", true)}<figcaption>ANVERSO</figcaption></figure>
+      <figure>${fotoHtml(m.img_reverso, "", true)}<figcaption>REVERSO</figcaption></figure></div>` : ""}
+    <div class="titulo"><h2>${esc(titulo(m))}</h2><p>${esc([m.pais, m.anio].filter((x) => !vacio(x)).join(" · "))}</p>
+      <div class="chips" style="margin-top:8px">${ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("")}</div></div>
+    <div class="dos"><div>${secciones.slice(0, 3).join("")}${movs("compras", "Compras")}${movs("ventas", "Ventas")}</div>
+      <div>${secciones.slice(3).join("")}</div></div>
+    <div class="panel"><h2>Buscar en internet</h2><div class="enlaces">${BUSQUEDA_WEB.map(([n, u]) =>
+      `<a href="${u}${q}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></div>
+    <div class="acciones"><button id="clonar">Duplicar</button><button id="borrar" class="malo">Eliminar</button></div>`;
+  activarFotos($("#vista"));
+  $("#vista").querySelectorAll(".grandes img").forEach((im) => im.addEventListener("click", () => verGrande(im.dataset.img)));
+  $("#editar").onclick = () => ir("editar/" + id);
+  $("#clonar").onclick = () => ir("nueva/" + id);
+  $("#borrar").onclick = async () => {
+    if (!(await confirmar("Eliminar moneda", `¿Eliminar «${esc(titulo(m))}»? No se puede deshacer.`, "Eliminar", true))) return;
+    D.monedas = D.monedas.filter((x) => x.id !== id);
+    D.compras = D.compras.filter((f) => f.moneda_id !== id);
+    D.ventas = D.ventas.filter((f) => f.moneda_id !== id);
+    await guardarEstado();
+    aviso("Moneda eliminada");
+    ir("coleccion");
+  };
+}
+async function verGrande(nombre) {
+  const u = await urlImagen(nombre, true);
+  if (!u) return;
+  const v = document.createElement("div");
+  v.className = "visor";
+  v.innerHTML = `<img src="${u}" alt="">`;
+  v.onclick = () => v.remove();
+  document.body.appendChild(v);
+}
+
+// ============================================================================ editar / nueva
+function sugerencias(clave, pais) {
+  const out = [];
+  const add = (v) => { if (!vacio(v) && !out.includes(String(v))) out.push(String(v)); };
+  (LISTAS_FIJAS[clave] || []).forEach(add);
+  const cat = D.catalogo;
+  if (cat && clave === "pais") (cat.paises || []).map((p) => p.nombre).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+  if (cat && pais && (clave === "periodo" || clave === "ceca")) {
+    const cods = new Set((cat.paises || []).filter((p) => normalizar(p.nombre) === normalizar(pais)).map((p) => p.codigo));
+    const lista = clave === "periodo" ? (cat.periodos || []).filter((p) => cods.has(p.pais)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+      : (cat.cecas || []).filter((c) => cods.has(c.pais)).sort((a, b) => (b.veces ?? 0) - (a.veces ?? 0));
+    lista.forEach((p) => add(p.nombre));
+  }
+  if (LISTAS_DINAMICAS.has(clave)) {
+    const usados = new Set();
+    for (const m of D.monedas) if (!vacio(m[clave]) && (!pais || (clave !== "periodo" && clave !== "ceca") || m.pais === pais)) usados.add(String(m[clave]));
+    [...usados].sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+  }
+  return out;
+}
+function campoHtml(k, v) {
+  const t = TIPO[k];
+  const ayuda = AYUDAS[k] ? `<small>${esc(AYUDAS[k])}</small>` : "";
+  if (t === "bool") return "";
+  let input;
+  if (SOLO_LISTA.has(k)) {
+    const ops = LISTAS_FIJAS[k];
+    const lista = ops.includes(v ?? "") || vacio(v) ? ops : [...ops, v];
+    input = `<select name="${k}">${lista.map((o) => `<option value="${esc(o)}" ${String(v ?? "") === o ? "selected" : ""}>${esc(k === "condicion" ? condicionTxt(o) : o)}</option>`).join("")}</select>`;
+  } else if (k === "comentario" || k === "anverso" || k === "reverso") {
+    input = `<textarea name="${k}" ${k !== "comentario" ? 'style="min-height:60px"' : ""}>${esc(v ?? "")}</textarea>`;
+  } else if (t === "fecha") {
+    input = `<input type="date" name="${k}" value="${esc(v ?? "")}">`;
+  } else if (t === "int" || t === "num") {
+    input = `<input type="text" inputmode="decimal" name="${k}" value="${esc(t === "num" ? numTxt(v) : v ?? "")}">`;
+  } else {
+    const lista = LISTAS_FIJAS[k] || LISTAS_DINAMICAS.has(k) || k === "periodo" || k === "ceca" ? ` list="l_${k}"` : "";
+    input = `<input type="text" name="${k}" value="${esc(v ?? "")}"${lista} autocomplete="off" ${k === "nombre" ? `placeholder="${esc(nombreAuto(editando.datos))}"` : ""}><datalist id="l_${k}"></datalist>`;
+  }
+  return `<div class="campo"><label>${esc(ETQ[k])}</label>${input}${ayuda}</div>`;
+}
+function vistaEditar(id, clonDe = null) {
+  const nueva = id === null || Number.isNaN(id);
+  if (!editando || editando.id !== (nueva ? null : id) || editando.clonDe !== clonDe) {
+    const base = nueva ? (clonDe ? D.monedas.find((m) => m.id === clonDe) : null) : D.monedas.find((m) => m.id === id);
+    if (!nueva && !base) return ir("coleccion");
+    const datos = base ? { ...base } : { tengo: 1, cantidad: 1 };
+    const fotos = { img_anverso: datos.img_anverso || null, img_reverso: datos.img_reverso || null };
+    if (nueva && clonDe) { delete datos.id; datos.indice = null; datos.alta = null; fotos.img_anverso = fotos.img_reverso = null; }
+    const movs = (t) => (nueva ? [] : D[t].filter((f) => f.moneda_id === id).map((f) => ({ ...f })));
+    editando = { id: nueva ? null : id, clonDe, datos, fotos, compras: movs("compras"), ventas: movs("ventas") };
+  }
+  const E = editando, m = E.datos;
+  cabecera({ titulo: nueva ? "Nueva moneda" : "Editar moneda", atras: true,
+    botones: `<button class="bcab pri" id="guardar">Guardar</button>` });
+  const secciones = SECCIONES.map(([g, ks]) => {
+    const bools = ks.filter((k) => TIPO[k] === "bool");
+    const otros = ks.filter((k) => TIPO[k] !== "bool");
+    return `<div class="panel"><h2>${g}</h2>${bools.length ? `<div class="toggles">${bools.map((k) =>
+      `<label class="toggle"><input type="checkbox" name="${k}" ${m[k] ? "checked" : ""}>${esc(ETQ[k])}</label>`).join("")}</div>` : ""}
+      ${otros.map((k) => campoHtml(k, m[k])).join("")}</div>`;
+  }).join("");
+  const movHtml = (t) => `<div class="panel"><h2>${t === "compras" ? "Compras" : "Ventas"}</h2><div class="movs" data-t="${t}">
+    <div class="mov cab"><span>Fecha</span><span>Cant.</span><span>Precio €</span><span>${t === "compras" ? "Comprada a" : "Vendida a"}</span><span></span></div>
+    ${E[t].map((f, i) => `<div class="mov" data-i="${i}"><input type="date" data-k="fecha" value="${esc(f.fecha || "")}">
+      <input inputmode="numeric" data-k="cantidad" value="${f.cantidad ?? ""}"><input inputmode="decimal" data-k="valor" value="${esc(numTxt(f.valor))}">
+      <input data-k="persona" value="${esc(f.persona || "")}"><button data-quitar="${i}" aria-label="Quitar">×</button></div>`).join("")}
+    <button class="anadir" data-anadir="${t}">+ Añadir ${t === "compras" ? "compra" : "venta"}</button></div></div>`;
+  $("#vista").innerHTML = `<form class="form" id="form" onsubmit="return false">
+    <div class="panel"><h2>Fotos</h2><div class="fotoform">${["img_anverso", "img_reverso"].map((k) => `<figure>
+      ${E.fotos[k] ? `<img data-img="${esc(E.fotos[k])}" data-grande="0" alt="">` : `<div class="hueco">sin foto</div>`}
+      <figcaption style="font-size:12px;color:var(--texto2);margin-top:6px">${k === "img_anverso" ? "ANVERSO" : "REVERSO"}</figcaption>
+      <div class="bots"><button type="button" data-foto="${k}">${E.fotos[k] ? "Cambiar" : "Foto"}</button>
+      ${E.fotos[k] ? `<button type="button" data-sinfoto="${k}">Quitar</button>` : ""}</div></figure>`).join("")}</div></div>
+    ${secciones}${movHtml("compras")}${movHtml("ventas")}
+    <div class="acciones"><button type="button" class="boton pri" id="guardar2">Guardar</button>
+      <button type="button" id="cancelar">Cancelar</button></div></form>`;
+  activarFotos($("#vista"));
+  const form = $("#form");
+  // lo escrito se recuerda mientras se edita (por si se cambia de foto o se añade una fila)
+  const recoger = () => {
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      m[el.name] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.value;
+    }
+    form.querySelectorAll(".movs").forEach((cont) => {
+      cont.querySelectorAll(".mov[data-i]").forEach((fila) => {
+        const f = E[cont.dataset.t][Number(fila.dataset.i)];
+        fila.querySelectorAll("input").forEach((inp) => (f[inp.dataset.k] = inp.value));
+      });
+    });
+  };
+  // sugerencias de los desplegables (se rellenan al tocar el campo)
+  form.querySelectorAll("input[list]").forEach((inp) => inp.addEventListener("focus", () => {
+    const pais = form.elements.pais?.value;
+    const dl = $("#" + inp.getAttribute("list"));
+    dl.innerHTML = sugerencias(inp.name, pais).map((v) => `<option value="${esc(v)}">`).join("");
+  }));
+  form.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.foto) { recoger(); elegirFoto(b.dataset.foto); }
+    else if (b.dataset.sinfoto) { recoger(); E.fotos[b.dataset.sinfoto] = null; vistaEditar(id, clonDe); }
+    else if (b.dataset.anadir) { recoger(); E[b.dataset.anadir].push({ fecha: hoy(), cantidad: 1, valor: null, persona: "" }); vistaEditar(id, clonDe); }
+    else if (b.dataset.quitar !== undefined) { recoger(); const t = b.closest(".movs").dataset.t; E[t].splice(Number(b.dataset.quitar), 1); vistaEditar(id, clonDe); }
+  });
+  const guardar = async () => { recoger(); await guardarMoneda(); };
+  $("#guardar").onclick = guardar;
+  $("#guardar2").onclick = guardar;
+  $("#cancelar").onclick = () => { editando = null; history.back(); };
+}
+function elegirFoto(lado) {
+  const inp = $("#elegirFoto");
+  inp.value = "";
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    progreso("Preparando la foto…");
+    try {
+      const blob = (await reducir(f, 1600, 0.88)) || f;
+      const ind = editando.datos.indice || "nueva";
+      const nombre = `${ind}_${lado === "img_anverso" ? "a" : "r"}_ipad${Date.now().toString(36)}.jpg`;
+      await BD.poner("img", nombre, blob);
+      editando.fotos[lado] = nombre;
+      editando.fotoNueva = true;
+    } catch (ex) {
+      aviso("No se pudo usar la foto: " + ex.message, 4000);
+    } finally { progreso(null); }
+    pintar();
+  };
+  inp.click();
+}
+async function guardarMoneda() {
+  const E = editando;
+  const d = {};
+  for (const [c] of CAMPOS) {
+    if (["img_anverso", "img_reverso", "alta", "modificado", "fecha_compra", "precio_compra", "vendedor", "vendida",
+      "fecha_venta", "precio_venta", "comprador"].includes(c)) continue;
+    if (c in E.datos) d[c] = convertir(c, E.datos[c]);
+  }
+  // números mal escritos: avisar en lugar de perderlos
+  const malos = Object.keys(d).filter((c) => (TIPO[c] === "int" || TIPO[c] === "num") && d[c] === null && !vacio(E.datos[c]));
+  if (malos.length) return aviso(`No se entiende: ${malos.map((c) => ETQ[c]).join(", ")}`, 4000);
+  d.img_anverso = E.fotos.img_anverso;
+  d.img_reverso = E.fotos.img_reverso;
+  d.modificado = hoy();
+  if (d.cantidad === null || d.cantidad === undefined) d.cantidad = 1;
+  let id = E.id;
+  if (id === null) {
+    id = D.monedas.reduce((s, m) => Math.max(s, m.id), 0) + 1;
+    if (!d.indice) d.indice = siguienteIndice();
+    const nueva = { id };
+    for (const [c] of CAMPOS) nueva[c] = null;
+    Object.assign(nueva, d, { alta: hoy() });
+    D.monedas.push(nueva);
+  } else {
+    const m = D.monedas.find((x) => x.id === id);
+    if (!d.indice) d.indice = m.indice || siguienteIndice();
+    Object.assign(m, d);
+  }
+  for (const t of ["compras", "ventas"]) {
+    D[t] = D[t].filter((f) => f.moneda_id !== id);
+    for (const f of E[t]) {
+      if (["fecha", "cantidad", "valor", "persona"].every((k) => vacio(f[k]))) continue;
+      D[t].push({ moneda_id: id, fecha: aFecha(f.fecha), cantidad: aEntero(f.cantidad), valor: aNumero(f.valor),
+        persona: vacio(f.persona) ? null : String(f.persona).trim() });
+    }
+  }
+  try { await guardarEstado(); } catch (ex) { return aviso("No se pudo guardar: " + ex.message, 5000); }
+  editando = null;
+  aviso("Guardada");
+  history.replaceState(null, "", "#moneda/" + id);
+  pintar();
+}
+
+// ============================================================================ estadísticas
+function vistaEstadisticas() {
+  const dinero = VALORES_ESTAD.find(([k]) => k === estad.valor)[2];
+  cabecera({
+    titulo: "Estadísticas",
+    herramientas: `<div class="barra"><select id="eVer" style="flex:1;max-width:none">${VER_POR.map(([k, n]) =>
+      `<option value="${k}" ${k === estad.verPor ? "selected" : ""}>Por ${n.toLowerCase()}</option>`).join("")}</select>
+      <select id="eVal" style="flex:1;max-width:none">${VALORES_ESTAD.map(([k, n]) =>
+      `<option value="${k}" ${k === estad.valor ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div class="seg" id="eOrd">${[["nombre", "Por nombre"], ["valor_desc", "Mayor primero"], ["valor_asc", "Menor primero"]].map(([k, n]) =>
+      `<button data-o="${k}" class="${k === estad.orden ? "si" : ""}">${n}</button>`).join("")}</div>`,
+  });
+  const grupos = {};
+  for (const m of MON) {
+    const g = valorVerPor(m, estad.verPor);
+    const f = (grupos[g] ||= { g, n: 0, q: 0, valor: 0, pagado: 0, cobrado: 0, catalogo: 0, e: {} });
+    f.n++; f.q += unidades(m);
+    f.valor += (valorUnitario(m) || 0) * unidades(m);
+    f.catalogo += (m.valor_ucoin || 0) * unidades(m);
+    f.pagado += m.pagado || 0; f.cobrado += m.cobrado || 0;
+    for (const [k] of ESTADOS) f.e[k] = (f.e[k] || 0) + (m[k] ? 1 : 0);
+  }
+  const campo = { registros: "n", cantidad: "q" }[estad.valor] || estad.valor;
+  let filas = Object.values(grupos);
+  if (estad.orden === "valor_desc") filas.sort((a, b) => b[campo] - a[campo] || ordenGrupo(a.g, estad.verPor, b.g));
+  else if (estad.orden === "valor_asc") filas.sort((a, b) => a[campo] - b[campo] || ordenGrupo(a.g, estad.verPor, b.g));
+  else filas.sort((a, b) => ordenGrupo(a.g, estad.verPor, b.g));
+  const total = filas.reduce((s, f) => s + f[campo], 0);
+  const max = Math.max(1e-9, ...filas.map((f) => f[campo]));
+  const fmt = (x) => (dinero ? euros(x) : entero(x));
+  $("#vista").innerHTML = filas.length ? `<div class="panel"><table>
+    <tr><th>${esc(VER_POR.find(([k]) => k === estad.verPor)[1])}</th><th class="n">${esc(VALORES_ESTAD.find(([k]) => k === estad.valor)[1])}</th><th class="n">%</th></tr>
+    ${filas.map((f) => `<tr><td><a href="#coleccion" data-g="${esc(f.g)}" style="color:inherit;text-decoration:none">${esc(estad.verPor === "condicion" && f.g !== SIN_DEFINIR ? condicionTxt(f.g) : f.g)}</a>
+      <div class="bar" style="width:${Math.max(0, (f[campo] / max) * 100)}%"></div></td><td class="n">${fmt(f[campo])}</td>
+      <td class="n">${total ? ((f[campo] / total) * 100).toFixed(1).replace(".", ",") : "0"} %</td></tr>`).join("")}
+    <tr class="tot"><td>TOTAL (${entero(filas.length)} grupos)</td><td class="n">${fmt(total)}</td><td class="n">100 %</td></tr></table></div>`
+    : `<div class="vacio">Todavía no hay monedas.</div>`;
+  $("#eVer").onchange = (e) => { estad.verPor = e.target.value; vistaEstadisticas(); };
+  $("#eVal").onchange = (e) => { estad.valor = e.target.value; vistaEstadisticas(); };
+  $("#eOrd").querySelectorAll("button").forEach((b) => (b.onclick = () => { estad.orden = b.dataset.o; vistaEstadisticas(); }));
+  $("#vista").querySelectorAll("[data-g]").forEach((a) => a.addEventListener("click", () => {
+    Object.assign(filtro, { verPor: estad.verPor, valor: a.dataset.g, estado: "todas", texto: "", mostrar: POR_PAGINA });
+  }));
+}
+
+// ============================================================================ menú, cargar y enviar
+async function menu() {
+  const oscuro = document.documentElement.classList.contains("oscuro");
+  const ops = D ? [
+    { txt: "Cargar copia del PC…", sub: "Reemplaza lo que hay en este dispositivo" },
+    { txt: "Enviar copia al PC…", sub: D.enviada ? `Última vez: ${fechaTxt(D.enviada)}` : "En el PC: Archivo ▾ → Importar desde iPad/iPhone" },
+    { txt: oscuro ? "Modo claro" : "Modo oscuro" },
+    { txt: "Borrar la colección de este dispositivo", malo: true },
+  ] : [{ txt: "Cargar copia del PC…" }, { txt: oscuro ? "Modo claro" : "Modo oscuro" }];
+  const info = D ? `${entero(D.monedas.length)} fichas · copia del ${esc(D.origen || "PC")} del ${esc(fechaTxt(String(D.creado || "").slice(0, 10)))}
+    ${D.cambios ? "<br><b>Hay cambios sin enviar al PC.</b>" : ""}` : "";
+  let i = await hoja("DMA - Numismática", ops, info);
+  if (!D && i === 1) i = 2;
+  if (i === 0) $("#elegirCopia").click();
+  else if (i === 1) enviarCopia();
+  else if (i === 2) {
+    document.documentElement.classList.toggle("oscuro", !oscuro);
+    localStorage.setItem("tema", !oscuro ? "oscuro" : "claro");
+  } else if (i === 3) {
+    if (!(await confirmar("Borrar la colección", `Se borran las ${entero(D.monedas.length)} fichas y sus fotos de este dispositivo.
+      ${D.cambios ? "<br><b>Tienes cambios sin enviar al PC: se perderán.</b>" : "Tu colección del PC no cambia."}`, "Borrar", true))) return;
+    await Promise.all([BD.vaciar("kv"), BD.vaciar("img"), BD.vaciar("mini")]);
+    D = null; MON = []; urls.clear();
+    ir("inicio");
+  }
+}
+$("#elegirCopia").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (D && D.cambios && !(await confirmar("Cargar copia del PC", "Tienes cambios en este dispositivo que no has enviado al PC. Si cargas la copia, se perderán.", "Cargar igualmente", true))) return;
+  try {
+    progreso("Abriendo la copia…");
+    const ents = await Zip.indice(f);
+    const json = ents.find((x) => x.nombre === "dma.json");
+    if (!json) throw new Error("No es una copia de DMA para iPad (falta «dma.json»). En el PC usa Archivo ▾ → Exportar para iPad/iPhone.");
+    const datos = JSON.parse(await (await Zip.leer(f, json)).text());
+    if (datos.formato !== FORMATO) throw new Error("El archivo no es de DMA - Numismática.");
+    const imgs = ents.filter((x) => x.nombre.startsWith("imagenes/") && !x.nombre.endsWith("/"));
+    await Promise.all([BD.vaciar("img"), BD.vaciar("mini")]);
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear();
+    for (let i = 0; i < imgs.length; i += 25) {
+      progreso(`Guardando fotos… ${Math.min(i + 25, imgs.length)} de ${imgs.length}`);
+      const lote = [];
+      for (const x of imgs.slice(i, i + 25)) lote.push([x.nombre.slice(9), await Zip.leer(f, x)]);
+      // el Blob se guarda copiado (el archivo elegido puede dejar de estar disponible)
+      await BD.ponerVarios("img", await Promise.all(lote.map(async ([n, b]) => [n, new Blob([await b.arrayBuffer()], { type: b.type })])));
+    }
+    const monedas = (datos.monedas || []).map((m) => {
+      const o = { id: m.id };
+      for (const [c] of CAMPOS) o[c] = m[c] === undefined ? null : m[c];
+      for (const k of ["img_anverso", "img_reverso"]) if (o[k]) o[k] = String(o[k]).split(/[\\/]/).pop();
+      return o;
+    });
+    D = { formato: FORMATO, version: datos.version || 1, origen: datos.origen || "PC", creado: datos.creado || "",
+      monedas, compras: datos.compras || [], ventas: datos.ventas || [], catalogo: datos.catalogo || null,
+      cargada: hoy(), cambios: false, enviada: null };
+    await guardarEstado(false);
+    progreso(null);
+    aviso(`Cargadas ${entero(monedas.length)} fichas y ${entero(imgs.length)} fotos`, 3500);
+    ir("inicio");
+  } catch (ex) {
+    progreso(null);
+    hoja("No se pudo cargar la copia", [], esc(ex.message));
+  }
+});
+async function enviarCopia() {
+  try {
+    progreso("Preparando la copia…");
+    const usadas = [...new Set(D.monedas.flatMap((m) => [m.img_anverso, m.img_reverso]).filter(Boolean))];
+    const datos = { formato: FORMATO, version: D.version || 1, origen: "iPad", creado: new Date().toISOString().slice(0, 19),
+      monedas: D.monedas, compras: D.compras, ventas: D.ventas };
+    if (D.catalogo) datos.catalogo = D.catalogo;
+    const archivos = [{ nombre: "dma.json", datos: JSON.stringify(datos) }];
+    for (const n of usadas) {
+      const b = await BD.leer("img", n);
+      if (b) archivos.push({ nombre: "imagenes/" + n, datos: b });
+    }
+    const zip = await Zip.crear(archivos, (i, t) => progreso(`Preparando la copia… ${i} de ${t}`));
+    const d = new Date();
+    const nombre = `DMA_desde_iPad_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.zip`;
+    const archivo = new File([zip], nombre, { type: "application/zip" });
+    progreso(null);
+    let enviado = false;
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      try { await navigator.share({ files: [archivo], title: nombre }); enviado = true; }
+      catch (ex) { if (ex.name === "AbortError") return; }
+    }
+    if (!enviado) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(archivo);
+      a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    D.cambios = false; D.enviada = hoy();
+    await guardarEstado(false);
+    aviso("Copia lista. En el PC: Archivo ▾ → Importar desde iPad/iPhone", 4500);
+    pintar();
+  } catch (ex) {
+    progreso(null);
+    hoja("No se pudo preparar la copia", [], esc(ex.message));
+  }
+}
+
+// ============================================================================ arranque
+(async () => {
+  const tema = localStorage.getItem("tema");
+  if (tema === "oscuro" || (!tema && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("oscuro");
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  try { D = (await BD.leer("kv", "datos")) || null; } catch { D = null; }
+  if (D) calcular();
+  pintar();
+})();
