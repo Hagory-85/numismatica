@@ -1,4 +1,4 @@
-/* DMA - Numismática para iPad y iPhone.
+/* Software Numismático para iPad y iPhone.
    Trabaja con la «Copia DMA» del programa de PC (un .zip con dma.json y la carpeta imagenes/):
    · «Cargar copia del PC»: el PC la crea con Archivo ▾ → Exportar para iPad/iPhone.
    · «Enviar copia al PC»: la app crea otra igual y el PC la carga con Archivo ▾ → Importar desde iPad/iPhone.
@@ -336,7 +336,7 @@ async function pintar() {
 
 // ============================================================================ portada
 function portada() {
-  cabecera({ titulo: "DMA - Numismática" });
+  cabecera({ titulo: "Software Numismático" });
   $("#vista").innerHTML = `<div class="portada">
     <img src="icono-192.png" alt="">
     <h2>Tu colección en el iPad y el iPhone</h2>
@@ -356,7 +356,7 @@ function portada() {
 
 // ============================================================================ inicio
 function vistaInicio() {
-  cabecera({ titulo: `DMA - Numismática` });
+  cabecera({ titulo: `Software Numismático` });
   const tengo = MON.filter((m) => m.tengo);
   const uds = MON.reduce((s, m) => s + unidades(m), 0);
   const valor = MON.reduce((s, m) => s + (valorUnitario(m) || 0) * unidades(m), 0);
@@ -827,7 +827,7 @@ async function menu() {
   ] : [{ txt: "Cargar copia del PC…" }, { txt: oscuro ? "Modo claro" : "Modo oscuro" }];
   const info = D ? `${entero(D.monedas.length)} fichas · copia del ${esc(D.origen || "PC")} del ${esc(fechaTxt(String(D.creado || "").slice(0, 10)))}
     ${D.cambios ? "<br><b>Hay cambios sin enviar al PC.</b>" : ""}` : "";
-  let i = await hoja("DMA - Numismática", ops, info);
+  let i = await hoja("Software Numismático", ops, info);
   if (!D && i === 1) i = 2;
   if (i === 0) $("#elegirCopia").click();
   else if (i === 1) enviarCopia();
@@ -853,7 +853,7 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     const json = ents.find((x) => x.nombre === "dma.json");
     if (!json) throw new Error("No es una copia de DMA para iPad (falta «dma.json»). En el PC usa Archivo ▾ → Exportar para iPad/iPhone.");
     const datos = JSON.parse(await (await Zip.leer(f, json)).text());
-    if (datos.formato !== FORMATO) throw new Error("El archivo no es de DMA - Numismática.");
+    if (datos.formato !== FORMATO) throw new Error("El archivo no es de Software Numismático.");
     const imgs = ents.filter((x) => x.nombre.startsWith("imagenes/") && !x.nombre.endsWith("/"));
     await Promise.all([BD.vaciar("img"), BD.vaciar("mini")]);
     urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear();

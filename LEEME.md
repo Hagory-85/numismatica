@@ -1,4 +1,4 @@
-# DMA - Numismática para iPad y iPhone
+# Software Numismático para iPad y iPhone
 
 App web que se instala en la pantalla de inicio desde Safari y funciona sin conexión. Trabaja con la
 **Copia DMA** del programa del PC. Tus datos se quedan en el iPad/iPhone; en internet solo está el programa.

@@ -1,5 +1,5 @@
 /* Guarda la app en el iPad/iPhone para que funcione sin internet. Al subir una versión nueva, cambia VERSION. */
-const VERSION = "dma-numismatica-1";
+const VERSION = "dma-numismatica-2";
 const ARCHIVOS = ["./", "index.html", "app.js", "zip.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", (e) => {
