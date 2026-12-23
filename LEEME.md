@@ -46,6 +46,12 @@ Consejo: trabaja en un sitio cada vez. Si cambias cosas en el PC y en el iPad a 
   década, condición…) y orden. Toca una moneda para ver la ficha completa con fotos grandes.
 - **Editar y Nueva:** todos los campos de la ficha del PC, fotos del anverso y reverso con la cámara o desde
   Fotos, y compras y ventas. *Duplicar* crea una ficha nueva con los mismos datos.
+- **Del catálogo de uCoin** (al editar una moneda): con el país y el periodo escritos, elige la moneda del catálogo
+  y se rellenan sus datos y salen sus imágenes; luego elige el año (con su marca y tirada). «Usar estas imágenes
+  como fotos» las pone como fotos de tu moneda. El catálogo viene en la copia del PC (en el PC: Archivo ▾ →
+  Catálogo uCoin… → «Monedas de cada periodo» antes de exportar).
+- **Billetes:** pestaña propia con su lista, filtros y ficha (banco emisor, firmas, nº de serie, Pick, medidas,
+  material, marca de agua…), y enlaces a Colnect y Numista. «+ Billete» o «Nueva» desde esa pestaña crea un billete.
 - **Estadísticas:** por país, serie, año, condición… con nº de registros, cantidad o valores.
 - **⋯:** cargar y enviar copias, modo claro/oscuro y borrar la colección del dispositivo.
 
