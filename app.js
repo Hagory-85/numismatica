@@ -671,10 +671,18 @@ async function verGrande(nombre) {
 }
 
 // ============================================================================ editar / nueva
-function sugerencias(clave, pais) {
+function sugerencias(clave, pais, form) {
   const out = [];
   const add = (v) => { if (!vacio(v) && !out.includes(String(v))) out.push(String(v)); };
   const billete = editando && editando.clase === "billete";
+  // denominación, moneda y asunto: primero los del catálogo para el país y periodo escritos
+  if (!billete && form && ["denominacion", "moneda", "asunto"].includes(clave)) {
+    let tipos = tiposDe(pais, form.elements.periodo?.value.trim());
+    const den = normalizar(form.elements.denominacion?.value);
+    if (clave === "asunto" && den && tipos.some((t) => normalizar(t.denominacion) === den))
+      tipos = tipos.filter((t) => normalizar(t.denominacion) === den);
+    tipos.forEach((t) => add(t[clave]));
+  }
   ((billete && LISTAS_BILLETE[clave]) || LISTAS_FIJAS[clave] || []).forEach(add);
   const cat = D.catalogo;
   if (cat && clave === "pais") (cat.paises || []).map((p) => p.nombre).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
@@ -760,8 +768,15 @@ function vistaEditar(id, clonDe = null) {
   if (!billete) {
     pintarCatalogo(form);
     let espera;
-    for (const k of ["pais", "periodo"]) form.elements[k]?.addEventListener("input", () => {
+    for (const k of ["pais", "periodo", "denominacion", "asunto"]) form.elements[k]?.addEventListener("input", () => {
       clearTimeout(espera); espera = setTimeout(() => pintarCatalogo(form), 250);
+    });
+    // si con la denominación y el asunto solo queda una moneda del catálogo, se elige sola
+    for (const k of ["denominacion", "asunto"]) form.elements[k]?.addEventListener("change", () => {
+      const l = tiposFiltrados(form);
+      if (l.length === 1 && (editando.tipoUrl || m.ucoin_url) !== l[0].url) {
+        recoger(); elegirTipoCatalogo(l[0].url); vistaEditar(id, clonDe);
+      }
     });
   }
   // lo escrito se recuerda mientras se edita (por si se cambia de foto o se añade una fila)
@@ -781,7 +796,7 @@ function vistaEditar(id, clonDe = null) {
   form.querySelectorAll("input[list]").forEach((inp) => inp.addEventListener("focus", () => {
     const pais = form.elements.pais?.value;
     const dl = $("#" + inp.getAttribute("list"));
-    dl.innerHTML = sugerencias(inp.name, pais).map((v) => `<option value="${esc(v)}">`).join("");
+    dl.innerHTML = sugerencias(inp.name, pais, form).map((v) => `<option value="${esc(v)}">`).join("");
   }));
   form.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
@@ -840,7 +855,7 @@ function textoTipo(t) {
   const den = t.denominacion || String(t.titulo || "").split(",")[0];
   let x = den + (t.asunto && !den.includes(t.asunto) ? ` · ${t.asunto}` : "");
   if (t.desde) x += !t.hasta || t.hasta === t.desde ? ` (${t.desde})` : ` (${t.desde}–${t.hasta})`;
-  if (t.km) x += `  ${t.km}`;
+  if (t.km || t.uc) x += `  ${t.km || t.uc}`;
   return x;
 }
 function imgCat(t, lado) {
@@ -848,24 +863,34 @@ function imgCat(t, lado) {
   const f = lado === "img_anverso" ? t.img_a_f || t.img_m_f : t.img_r_f;
   return f ? "cat/" + f : null;
 }
+function tiposFiltrados(form) {
+  let tipos = tiposDe(form.elements.pais?.value.trim(), form.elements.periodo?.value.trim());
+  const den = normalizar(form.elements.denominacion?.value), asu = normalizar(form.elements.asunto?.value);
+  if (den && tipos.some((t) => normalizar(t.denominacion) === den)) {
+    tipos = tipos.filter((t) => normalizar(t.denominacion) === den);
+    if (asu && tipos.some((t) => normalizar(t.asunto) === asu)) tipos = tipos.filter((t) => normalizar(t.asunto) === asu);
+  }
+  return tipos;
+}
 function pintarCatalogo(form) {
   const panel = $("#catPanel");
   if (!panel) return;
   const E = editando, m = E.datos;
   const pais = form.elements.pais?.value.trim(), per = form.elements.periodo?.value.trim();
-  const tipos = tiposDe(pais, per);
-  const t = tipos.find((x) => x.url === (E.tipoUrl || m.ucoin_url)) || null;
+  const todos = tiposDe(pais, per);
+  const tipos = tiposFiltrados(form);
+  const t = todos.find((x) => x.url === (E.tipoUrl || m.ucoin_url)) || null;
   let cuerpo;
   if (!((D.catalogo || {}).tipos || []).length) {
     cuerpo = `<p class="ayudacat">La copia no trae monedas del catálogo. En el PC: Archivo ▾ → «Catálogo uCoin…» → «Monedas de cada periodo», y vuelve a exportar para el iPad.</p>`;
   } else if (!pais || !per) {
     cuerpo = `<p class="ayudacat">Escribe el país y el periodo (arriba) para elegir aquí la moneda del catálogo.</p>`;
-  } else if (!tipos.length) {
-    cuerpo = `<p class="ayudacat">El catálogo no tiene monedas de «${esc(per)}».</p>`;
+  } else if (!todos.length) {
+    cuerpo = `<p class="ayudacat">El catálogo no tiene monedas de «${esc(per)}». En el PC: en la ficha, «Descargar de uCoin», y vuelve a exportar.</p>`;
   } else {
     const anios = aniosDe(t);
     const anio = aEntero(m.anio);
-    cuerpo = `<div class="campo"><label>Moneda</label><select id="catTipo"><option value="">— Elige (${tipos.length}) —</option>
+    cuerpo = `<div class="campo"><label>Moneda</label><select id="catTipo"><option value="">— Elige (${tipos.length}${tipos.length < todos.length ? " de " + todos.length : ""}) —</option>
       ${tipos.map((x) => `<option value="${esc(x.url)}" ${t && x.url === t.url ? "selected" : ""}>${esc(textoTipo(x))}</option>`).join("")}</select></div>
       ${t ? `<div class="campo"><label>Año</label><select id="catAnio"><option value="">—</option>${anios.map((a) =>
         `<option value="${a.anio}" ${a.anio === anio ? "selected" : ""}>${a.anio}${a.marca ? " · " + esc(a.marca) : ""}${a.tirada ? " · tirada " + esc(a.tirada) : ""}</option>`).join("")}</select></div>
@@ -889,7 +914,8 @@ function elegirTipoCatalogo(url) {
     v.composicion = a.trim(); v.comp_detalles = b.join(":").trim();
   }
   const tid = (t.url.match(/[?&]tid=(\d+)/) || [])[1];
-  if (tid && vacio(m.numero_ucoin)) v.numero_ucoin = tid;
+  const uc = String(t.uc || "").replace("UC#", "").trim();
+  if ((uc || tid) && vacio(m.numero_ucoin)) v.numero_ucoin = uc || tid;
   for (const [k, x] of Object.entries(v)) if (!vacio(x)) m[k] = typeof x === "number" ? numTxt(x) : x;
   const anios = aniosDe(t);
   if (anios.length === 1) elegirAnioCatalogo(anios[0].anio);
