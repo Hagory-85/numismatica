@@ -58,3 +58,86 @@ Consejo: trabaja en un sitio cada vez. Si cambias cosas en el PC y en el iPad a 
 ## Actualizar la app
 
 Sube los archivos nuevos al repositorio (se reemplazan) y, en `sw.js`, cambia el número de `VERSION`.
+
+## Herramientas: recortar fotos de monedas y billetes
+
+Pestaña **Herramientas** (abajo del todo):
+
+- **Tratamiento imagen moneda**: eliges una o varias fotos (fototeca o cámara), la app encuentra la moneda y la recorta
+  en **círculo** (fuera, transparente o blanco).
+- **Tratamiento imagen billete**: encuentra el billete, lo **endereza** y lo recorta en **rectángulo**.
+
+Si no acierta: arrastra el círculo/rectángulo con el dedo para moverlo, arrastra el borde o las esquinas (o pellizca
+con dos dedos) para ajustar el tamaño. ⟲ ⟳ giran 90° y «Enderezar» gira a mano. Abajo a la derecha se ve el resultado.
+Después eliges **Anverso / Reverso de una pieza…** (con buscador) o **Guardar en Fotos / Archivos**.
+
+Dentro de una ficha (editar), debajo de las fotos hay **✂ Recortar anverso** y **✂ Recortar reverso**: recortan la foto
+que ya tiene (o la del catálogo, o una nueva) y la ponen en ese lado al pulsar **Usar** (se guarda con «Guardar»).
+
+Las imágenes recortadas viajan al PC con «Enviar copia al PC» como cualquier otra foto.
+Al subir esta versión a GitHub Pages incluye el archivo nuevo **recorte.js**.
+
+## Materiales (Leuchtturm, Pardo y los tuyos)
+
+Pestaña **Materiales** (abajo). Es lo mismo que el apartado Materiales del PC:
+- Busca («grips 25,75», «optima», «maletín»…) y filtra por **Mostrar** (todos, mi lista de la compra, comprados
+  alguna vez, los que tengo, nunca comprados, novedades, con cambio de precio, ya no están en la web), **marca** y
+  **categoría**.
+- **🛒** en cada material lo pone o lo quita de la **lista de la compra**. Arriba ves cuántos hay y el importe
+  aproximado, con **Compartir** (WhatsApp, Notas, correo… para llevarla a la tienda) e **Imprimir**.
+- Al tocar un material: foto, precios (web, catálogo, el tuyo y el de la última compra), **Marcar comprado**
+  (fecha, cantidad, precio, tienda), **Volver a comprar**, **Ver en la web** e historial de compras.
+- **+ Material** para añadir cualquier otro; **Editar** para tu precio, cuántos tienes, enlace y notas.
+
+Los materiales, la lista de la compra, las compras y las fotos viajan con la copia en los dos sentidos.
+**Actualizar desde las webs** (precios, novedades, fotos) se hace en el PC: el iPad lo recibe con la copia.
+
+## Ubicación de cada moneda
+
+En **Editar**, sección **Ubicación**: guardada en (álbum, cápsula, cartón, bandeja / maletín, estuche…), lugar,
+cápsula / cartón y dónde está la cápsula, álbum, hoja y posición, maletín / bandeja / estuche y hueco. Las
+sugerencias muestran primero los materiales que tienes. Solo se activan las casillas que tienen sentido.
+
+## Etiquetas y separadores
+
+En **Herramientas**:
+- **Etiquetas de monedas** (42 × 15 mm, como las del PC): marca las monedas (con buscador), elige color de fondo o
+  sin fondo, borde, KM# con 4 cifras, **bandera después del país**, de dónde sale el MOTIVO, copias y
+  **Empezar en el hueco nº**. «KM#:» va siempre junto a su número.
+  - **Tipo de etiqueta: Normal o Profesional** (tipo cápsula, con JDM / Software Numismático, KM#, año y moneda, y un
+    **QR que abre la moneda en uCoin** si tiene «Ficha en uCoin»). La profesional se imprime **en color o en blanco y
+    negro**; la bandera sale siempre en color.
+- **Separadores** (50 × 55 mm): escribe un texto por línea o usa «Añadir país», «Añadir año», «Años del… al…»,
+  «Países / Años de mi colección». Color, solo contorno, letra, tamaño, distancia desde arriba, copias y hueco inicial.
+- **👁 Vista previa** enseña la hoja A4 tal como saldrá; **🖨 Imprimir** abre la impresión del iPad (AirPrint).
+  Elige **tamaño real / 100 %** para que salgan a su medida.
+
+## Fichas para el seguro (PDF)
+
+- En cada moneda o billete, **📄 Ficha en PDF** crea su ficha (una página A4 con fotos, datos, estado, certificación,
+  adquisición y valoración). La primera vez pide tu nombre completo, que sale como titular.
+- En **Herramientas → Fichas para el seguro**: marca las piezas (todas las que tengo, por buscador o las de valor desde
+  X €), elige el orden y si quieres **portada con los totales**, y toca **📄 Crear PDF / imprimir**.
+- En la ventana de imprimir del iPad, para guardarlo en PDF: pellizca hacia fuera la vista previa (o «Compartir») y
+  elige **Guardar en Archivos**.
+
+## Catálogos (PDF)
+
+- **Herramientas → Catálogos → + Añadir PDF**: elige tus catálogos (Krause, Áureo & Calicó…) desde Archivos o
+  iCloud Drive. Se guardan **dentro de la app** y se leen en su propio visor, también sin conexión.
+- Visor: páginas seguidas, ⏮ ◀ nº de página ▶ ⏭, zoom − / + / ↔ (o pellizcando), 🔖 marcadores, y el panel
+  **☰ Buscar · Índice** con la búsqueda en el texto, el índice del PDF y tus marcadores. Recuerda la página y el zoom.
+- La búsqueda en el texto se prepara sola la primera vez (en los catálogos grandes tarda unos minutos; puedes seguir
+  leyendo). Busca en todos desde la biblioteca o solo en el abierto.
+- En cada moneda, **Buscar en mis catálogos** busca su KM# en todos tus catálogos.
+- Los PDF ocupan espacio en el iPad: un Krause completo puede pasar de 1 GB. Los PDF escaneados sin texto se ven,
+  pero no se pueden buscar.
+
+## Otras novedades
+
+- **Banderas** junto al país en las listas, la ficha, la edición, Inicio y las fichas del seguro.
+- **▤ Fichas / ▦ Tarjetas** en Monedas y Billetes: vista con fotos grandes y los datos principales.
+- **Materiales**: arriba, **Comprado hasta hoy** (lo gastado en material) y **Mi lista de la compra**.
+
+Al subir esta versión a GitHub Pages incluye **todos** los archivos, también los nuevos: **banderas.js**,
+**qrcode.js**, **seguro.js**, **catalogos.js** y la carpeta **pdfjs** (visor de PDF de Mozilla, licencia Apache 2.0).

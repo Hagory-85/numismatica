@@ -154,6 +154,140 @@ background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;m
 .visor img{max-width:100%;max-height:100%;object-fit:contain}
 .progreso{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
 .progreso div{background:var(--panel);padding:18px 22px;border-radius:14px;min-width:240px;text-align:center}
+.herram{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:14px}
+.htool{border:1px solid var(--borde);border-radius:14px;background:var(--panel);color:var(--az2);padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:16px}
+.htool svg{width:54px;height:54px}.htool b{color:var(--texto)}.htool small{color:var(--texto2);font-size:13px}
+.htool:active{background:var(--hueco)}
+.nota{margin:0 14px 14px;color:var(--texto2);font-size:14px;line-height:1.45}
+.hoja.elegir input{display:block;width:calc(100% - 16px);margin:0 8px 8px;padding:10px 12px;font-size:16px;border:1px solid var(--borde);border-radius:10px;background:var(--fondo);color:var(--texto)}
+.hoja.elegir .lista{max-height:55vh;overflow:auto}.hoja.elegir .lista p{padding:12px;color:var(--texto2)}
+body.sin-scroll{overflow:hidden}
+.recorte{position:fixed;inset:0;z-index:60;background:#0d0f12;color:#e8eef6;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.rc-cab{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;gap:8px}
+.rc-cab b{font-size:16px;text-align:center;flex:1}
+.recorte button{border:0;border-radius:10px;padding:9px 14px;background:#2c3037;color:#e8eef6;font-size:15px;font-weight:600}
+.recorte button.pri{background:#2a5ca8;color:#fff}
+.rc-zona{flex:1;min-height:0;position:relative}
+.rc-lienzo{position:absolute;inset:0;touch-action:none;display:block}
+.rc-pie{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;background:#16181c}
+.rc-fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-fila>button{font-size:20px;padding:6px 14px}.rc-fila>button[data-a=detectar]{font-size:15px;padding:9px 14px}
+.rc-fino{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;min-width:200px}.rc-fino input{flex:1}
+.rc-fino span{width:44px;text-align:right;color:#9aa4b2}
+.rc-inf{justify-content:space-between}
+.rc-seg{display:flex;border-radius:10px;overflow:hidden}.rc-seg button{border-radius:0;font-size:13px;padding:7px 10px}
+.rc-seg button.si{background:#2a5ca8;color:#fff}
+.rc-ayuda{flex:1;font-size:12px;color:#9aa4b2;min-width:160px}
+.rc-prev{background:repeating-conic-gradient(#3a3f47 0 25%,#2c3037 0 50%) 0 0/12px 12px;border-radius:6px}
+@media (max-width:430px){nav.pie button{font-size:8.6px;letter-spacing:-.3px;min-width:0;overflow:hidden}nav.pie button svg{width:23px;height:23px}}
+/* materiales */
+.foto.cuad{border-radius:8px;object-fit:contain;background:#fff}
+.mon.mat{position:relative;padding-right:56px}.mon.mat.apagado{opacity:.6}
+.mon.mat{overflow:hidden}.mon.mat .datos{display:block;overflow:hidden}.mon.mat .sub,.mon.mat .tit{display:block}.mon.mat .chips{display:flex}
+.mat .carro{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);
+background:var(--hueco);font-size:18px;filter:grayscale(1);opacity:.55}
+.mat .carro.si{filter:none;opacity:1;background:var(--az3);border-color:var(--az2)}
+.chip.nuevo{background:#E0A800}
+.matlista{background:var(--panel);border-radius:12px;padding:10px 14px;margin-bottom:10px;box-shadow:var(--sombra);font-size:15px;display:flex;
+flex-wrap:wrap;gap:8px;align-items:center}.matlista.vacia{color:var(--texto2)}
+.matbots{margin-left:auto;display:flex;gap:6px}.matbots button{border:0;border-radius:8px;padding:7px 12px;background:var(--az3);color:var(--az2);font-weight:600}
+.matcab{display:flex;gap:14px;align-items:center}.matgrande{width:120px;height:120px;object-fit:contain;background:#fff;border-radius:10px;flex:none}
+.enlista{color:var(--az2);font-weight:600}
+.borrarc{border:0;background:none;color:var(--malo);font-size:20px}
+.hoja.formhoja{max-width:560px}.hoja.formhoja .campo{grid-template-columns:minmax(110px,38%) 1fr}
+.hoja .op.pri{background:var(--az2);color:#fff;border-radius:10px;text-align:center}
+.campo.apagado{opacity:.45}
+/* etiquetas y separadores */
+.etbots,.sprow{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px;align-items:center;font-size:14px}
+.etbots button,.sprow button{border:0;border-radius:8px;padding:8px 12px;background:var(--az3);color:var(--az2);font-weight:600}
+.sprow button.malo{color:var(--malo)}
+.sprow input{padding:8px 10px;border:1px solid var(--borde);border-radius:8px;background:var(--fondo);color:var(--texto);font-size:16px;flex:1 1 140px;min-width:0}
+.etcuenta{padding:4px 14px 8px;font-size:14px}.aviso2{color:#D9822B;font-weight:600}
+.etlista{max-height:52vh;overflow:auto;border-top:1px solid var(--borde)}
+.etfila{display:flex;gap:10px;align-items:flex-start;padding:8px 14px;border-bottom:1px solid var(--borde);font-size:14px}
+.etfila.si{background:var(--az3)}.etfila input{width:20px;height:20px;margin-top:1px;flex:none}
+.etfila small{display:block;color:var(--texto2);font-size:12px}
+.par{display:flex;align-items:center;gap:6px}.par input{width:70px}
+.muestras{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.muestras button{width:28px;height:28px;border-radius:6px;border:1px solid #8889}.muestras button.si{outline:3px solid var(--az2);outline-offset:1px}
+.muestras input[type=color]{width:36px;height:30px;padding:0;border:0;background:none}
+.etmuestra{padding:12px 14px;overflow:hidden}.etmuestra .a4mini{transform-origin:0 0;display:inline-block;width:auto!important;height:auto!important;padding:0!important;background:none!important;overflow:visible!important}
+#spTextos{display:block;width:calc(100% - 28px);margin:8px 14px;min-height:150px;font-size:16px;padding:8px;border:1px solid var(--borde);
+border-radius:8px;background:var(--fondo);color:var(--texto)}
+.spvista{display:flex;justify-content:center;padding:14px;background:var(--hueco);margin:8px 14px;border-radius:10px}
+.spvista svg{width:170px;height:187px}
+.previa{position:fixed;inset:0;z-index:70;background:#3b4048;display:flex;flex-direction:column;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.pv-cab{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#24282e;color:#fff}
+.pv-cab button{border:0;border-radius:10px;padding:9px 14px;background:#3a3f47;color:#fff;font-size:15px;font-weight:600}
+.pv-cab button.pri{background:#2a5ca8;margin-left:auto}.pv-pag{font-weight:600}
+.pv-info{color:#cfd5dd;font-size:12px;padding:6px 12px;background:#2c3037}
+.pv-zona{flex:1;overflow:auto;padding:10px}.pv-escala{transform-origin:0 0;box-shadow:0 4px 18px #0008}
+/* controles segmentados dentro de la página (no en la cabecera azul) */
+main .seg{background:var(--hueco)}main .seg button{color:var(--texto);white-space:normal}
+main .seg button.si{background:var(--az2,#2a5ca8);color:#fff}
+/* banderas */
+img.band{width:20px;height:15px;vertical-align:-2px;margin-right:6px;border-radius:2px;box-shadow:0 0 0 .5px #0003;object-fit:cover}
+.titulo p img.band{width:24px;height:18px;vertical-align:-3px}
+#banderaPais img.band{margin-left:8px;vertical-align:-3px}
+/* vista de fichas */
+.bvista{flex:none;border:0;background:var(--hueco);color:var(--texto);border-radius:10px;padding:0 12px;font-size:14px;font-weight:600;min-height:38px}
+.rejilla.fichas{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.mon.ficha{flex-direction:column;align-items:stretch;padding:12px}
+.mon.ficha .fotos{justify-content:center;gap:12px;padding:4px 0 8px}
+.mon.ficha .foto{width:120px;height:120px}
+.mon.ficha.bil .foto{width:150px;height:84px;border-radius:6px;object-fit:contain;background:var(--hueco)}
+.mon.bil .foto{border-radius:5px;width:70px;height:42px;object-fit:contain}
+.mon.ficha .asu{display:block;font-size:13px;color:var(--texto2);margin-top:3px;font-style:italic}
+.pastillas{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.pas{font-size:12px;background:var(--hueco);border-radius:8px;padding:3px 8px}.pas i{font-style:normal;color:var(--texto2);margin-right:4px}
+/* materiales: importes */
+.matcajas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.matcaja{background:var(--panel);border-radius:12px;padding:12px 14px;box-shadow:var(--sombra);border-left:5px solid #2e9a57}
+.matcaja.lista{border-left-color:#e0a020}
+.matcaja span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--texto2)}
+.matcaja b{display:block;font-size:24px;margin:3px 0}.matcaja small{color:var(--texto2);font-size:12px}
+/* catálogos */
+.catrejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.catcard{position:relative;background:var(--panel);border-radius:12px;box-shadow:var(--sombra);overflow:hidden;cursor:pointer}
+.catpor{aspect-ratio:3/4;background:var(--hueco);display:flex;align-items:center;justify-content:center}
+.catpor img{max-width:100%;max-height:100%;object-fit:contain}
+.cattxt{padding:8px 10px}.cattxt b{display:block;font-size:14px;line-height:1.25}.cattxt small{display:block;color:var(--texto2);font-size:12px;margin-top:3px}
+.catmas{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:32px;height:32px;background:#000a;color:#fff;font-size:18px}
+.catres{margin-bottom:12px}.catres h2{display:flex;justify-content:space-between;align-items:center}
+.catfila{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linea,#0001);background:none;padding:9px 12px;color:var(--texto);font-size:14px}
+.catfila small{display:block;color:var(--texto2);font-size:12px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.catfila.marca{display:flex;padding:0}.catfila.marca button:first-child{flex:1;border:0;background:none;text-align:left;padding:9px 12px;color:var(--texto)}
+.mini{border:0;background:var(--hueco);border-radius:8px;padding:4px 9px;color:var(--texto)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--texto2);white-space:nowrap}
+.cvbarra{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel);border-radius:12px;padding:6px 8px;box-shadow:var(--sombra);margin-bottom:6px}
+.cvbarra button{border:0;background:var(--hueco);color:var(--texto);border-radius:9px;min-width:40px;height:38px;font-size:16px}
+.cvbarra button.si{background:#f6d33c}
+.cvbarra .cvpag input{width:58px;text-align:center;height:36px;border-radius:8px;border:1px solid #0002;font-size:15px}
+.cvbarra .cvsep{width:8px}#cvZoom{min-width:52px;text-align:center;font-size:14px}
+.cvcuerpo{display:flex;gap:8px}
+.cvzona{flex:1;overflow:auto;background:#5a6068;border-radius:12px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.cvpags{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 12px;min-width:min-content}
+.cvp{position:relative;background:#fff;box-shadow:0 2px 10px #0006;flex:none}
+.cvp canvas{width:100%;height:100%;display:block}
+.cvnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:28px;z-index:-0}
+.cvp canvas+.cvnum,.cvp canvas~.cvnum{display:none}
+.cvres{position:absolute;background:#ffd400;opacity:.42;mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
+.cvlado{width:320px;flex:none;background:var(--panel);border-radius:12px;box-shadow:var(--sombra);overflow:auto;padding:8px}
+.cvlado[hidden]{display:none}
+@media (max-width:759px){.cvlado{position:fixed;inset:auto 0 0 0;width:auto;height:60vh;z-index:40;border-radius:16px 16px 0 0}
+  .matcajas{grid-template-columns:1fr}}
+/* etiquetas: muestra de la profesional */
+.etmuestra .pro{box-shadow:0 1px 4px #0003}
+#impresion{position:absolute;left:-10000px;top:0;width:210mm}
+@media print{
+  html.imprimiendo body > *:not(#impresion){display:none!important}
+  html.imprimiendo #impresion{position:static;left:auto;width:auto}
+  html.imprimiendo #impresion .a4{width:auto;height:281mm;padding:0;page-break-after:always;break-after:page}
+  html.imprimiendo, html.imprimiendo body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4;margin:8mm}
 </style>
 </head>
 <body>
@@ -169,14 +303,25 @@ background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;m
 <main id="vista"></main>
 <nav class="pie oculto" id="pie">
   <button data-ir="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
-  <button data-ir="coleccion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6"/><circle cx="15.5" cy="15.5" r="6"/></svg>Colección</button>
+  <button data-ir="coleccion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6"/><circle cx="15.5" cy="15.5" r="6"/></svg>Monedas</button>
   <button data-ir="billetes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="3"/><path d="M5.5 9v6M18.5 9v6"/></svg>Billetes</button>
   <button data-ir="nueva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Nueva</button>
+  <button data-ir="materiales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="11" height="16" rx="1.5"/><circle cx="7" cy="9" r="1.5"/><circle cx="10.5" cy="9" r="1.5"/><circle cx="7" cy="14" r="1.5"/><circle cx="10.5" cy="14" r="1.5"/><circle cx="17.5" cy="15" r="3.5"/></svg>Materiales</button>
   <button data-ir="estadisticas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Estadísticas</button>
+  <button data-ir="herramientas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.2 7.8L20 18M8.2 16.2L20 6"/></svg>Herramientas</button>
 </nav>
 <input type="file" id="elegirCopia" accept=".zip,application/zip" class="oculto">
 <input type="file" id="elegirFoto" accept="image/*" class="oculto">
 <script src="zip.js"></script>
+<script src="recorte.js"></script>
+<script src="materiales_catalogo.js"></script>
+<script src="materiales.js"></script>
+<script src="banderas.js"></script>
+<script src="qrcode.js"></script>
+<script src="pdfjs/pdf.min.js"></script>
+<script src="etiquetas.js"></script>
+<script src="seguro.js"></script>
+<script src="catalogos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

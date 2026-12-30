@@ -22,6 +22,10 @@ const CAMPOS = [
   ["tengo", "Tengo", "bool"], ["deseo", "Deseo", "bool"], ["intercambio", "Intercambio", "bool"], ["vender", "Vender", "bool"],
   ["condicion", "Condición", "txt"], ["tema", "Palabras clave", "txt"], ["grading_empresa", "Empresa de gradación", "txt"],
   ["grading_numero", "Nº de certificado", "txt"], ["grado", "Grado", "txt"], ["ubicacion", "Ubicación", "txt"],
+  ["ubic_tipo", "Guardada en", "txt"], ["ubic_album", "Álbum / carpeta", "txt"], ["ubic_hoja", "Nº de hoja / funda", "txt"],
+  ["ubic_posicion", "Posición en la hoja", "txt"], ["ubic_capsula", "Cápsula / cartón", "txt"],
+  ["ubic_capsula_en", "La cápsula está en", "txt"], ["ubic_contenedor", "Maletín / bandeja / estuche", "txt"],
+  ["ubic_bandeja", "Nº de bandeja / hueco", "txt"],
   ["etiqueta", "Etiqueta", "txt"], ["color", "Color (uCoin)", "txt"], ["comentario", "Comentario", "txt"],
   ["clase", "Tipo de pieza", "txt"], ["emisor", "Banco emisor", "txt"], ["firmas", "Firmas", "txt"],
   ["numero_serie", "Nº de serie", "txt"], ["impresor", "Impresor", "txt"], ["marca_agua", "Marca de agua", "txt"],
@@ -58,7 +62,22 @@ const LISTAS_FIJAS = {
   orientacion: ["", "Medalla ↑↑", "Moneda ↑↓", "Variable"],
   rareza: ["", "R0 · Común", "R1 · Poco común", "R2 · Escasa", "R3 · Rara", "R4 · Muy rara", "R5 · Extremadamente rara"],
   grading_empresa: ["PCGS", "NGC", "ANACS", "ICG", "SEGS", "PMG"],
+  ubic_tipo: ["", "Álbum", "Cápsula", "Cartón (holder 2×2)", "Bandeja / maletín", "Estuche", "Cartera o blíster original",
+    "Slab (certificada)", "Bolsita", "Suelta"],
+  ubic_capsula_en: ["", "Álbum", "Maletín", "Bandeja", "Estuche", "Caja", "Suelta"],
 };
+// ubicación: qué casillas tienen sentido según dónde esté guardada (las demás se apagan), como en el PC
+const CAMPOS_UBIC = ["ubic_album", "ubic_hoja", "ubic_posicion", "ubic_capsula", "ubic_capsula_en", "ubic_contenedor", "ubic_bandeja"];
+const UBIC_ACTIVOS = {
+  "Álbum": ["ubic_album", "ubic_hoja", "ubic_posicion", "ubic_capsula"],
+  "Cápsula": ["ubic_capsula", "ubic_capsula_en"], "Cartón (holder 2×2)": ["ubic_capsula", "ubic_capsula_en"],
+  "Bandeja / maletín": ["ubic_contenedor", "ubic_bandeja", "ubic_capsula"], "Estuche": ["ubic_contenedor", "ubic_bandeja", "ubic_capsula"],
+  "Cartera o blíster original": ["ubic_contenedor", "ubic_bandeja"], "Slab (certificada)": ["ubic_contenedor", "ubic_bandeja"],
+  "Bolsita": ["ubic_contenedor", "ubic_bandeja"], "Suelta": ["ubic_contenedor", "ubic_bandeja"],
+};
+const UBIC_MATERIAL = { ubic_album: "album", ubic_capsula: "capsula", ubic_contenedor: "contenedor" };
+const ETQ_UBIC = { ubicacion: "Lugar (habitación, armario…)", ubic_hoja: "Hoja / funda nº", ubic_posicion: "Posición en la hoja",
+  ubic_bandeja: "Bandeja / hueco nº" };
 // listas y etiquetas propias de los billetes
 const LISTAS_BILLETE = {
   composicion: ["Papel", "Papel de algodón", "Polímero", "Híbrido (papel y polímero)"],
@@ -73,7 +92,7 @@ const ETQ_BILLETE = { denominacion: "Valor facial", catalogo1: "Nº Pick (P#)", 
   primera_fecha: "Fecha de emisión", ultima_fecha: "Fecha de retirada", pcgs: "Certificado (PMG…)",
   valor_ucoin: "Valor de catálogo €" };
 const esBillete = (m) => (m && m.clase) === "billete";
-const SOLO_LISTA = new Set(["condicion", "orientacion", "rareza"]);   // desplegable cerrado
+const SOLO_LISTA = new Set(["condicion", "orientacion", "rareza", "ubic_tipo", "ubic_capsula_en"]);   // desplegable cerrado
 const LISTAS_DINAMICAS = new Set(["pais", "periodo", "moneda", "denominacion", "asunto", "ceca", "composicion",
   "comp_detalles", "borde", "listel", "forma", "tema", "ubicacion", "etiqueta", "color", "distribucion", "anverso",
   "reverso", "tirada", "grading_empresa", "emisor", "firmas", "impresor", "marca_agua", "seguridad"]);
@@ -87,7 +106,7 @@ const VALORES_ESTAD = [["registros", "Nº de registros", false], ["cantidad", "C
 const SIN_DEFINIR = "(sin definir)";
 const CAMPOS_BUSQUEDA = ["indice", "nombre", "pais", "periodo", "moneda", "denominacion", "anio", "variante", "asunto",
   "catalogo1", "catalogo2", "comentario", "etiqueta", "ubicacion", "ceca", "tema", "composicion", "numero_ucoin",
-  "indice_personal", "emisor", "numero_serie", "firmas", "impresor"];
+  "indice_personal", "emisor", "numero_serie", "firmas", "impresor", "ubic_tipo", "ubic_album", "ubic_capsula", "ubic_contenedor"];
 // formulario: (sección, [campos]) — como las pestañas de la ficha del PC
 const SECCIONES = [
   ["General", ["nombre", "pais", "periodo", "asunto", "anio", "variante", "denominacion", "moneda", "tirada", "ceca", "distribucion"]],
@@ -97,8 +116,10 @@ const SECCIONES = [
   ["Emisión", ["primer_anio", "primera_fecha", "ultimo_anio", "ultima_fecha"]],
   ["Tamaño / forma", ["composicion", "comp_detalles", "peso", "diametro", "grosor", "borde", "listel", "forma", "orientacion"]],
   ["Motivo", ["anverso", "reverso"]],
+  ["Ubicación", ["ubic_tipo", "ubicacion", "ubic_capsula", "ubic_capsula_en", "ubic_album", "ubic_hoja", "ubic_posicion",
+    "ubic_contenedor", "ubic_bandeja"]],
   ["Gradación profesional", ["grading_empresa", "grading_numero", "grado"]],
-  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+  ["Personal", ["etiqueta", "color", "tema", "comentario"]],
 ];
 const SECCIONES_BILLETE = [
   ["General", ["nombre", "pais", "periodo", "asunto", "anio", "variante", "denominacion", "moneda", "emisor", "tirada", "ceca", "distribucion"]],
@@ -108,8 +129,10 @@ const SECCIONES_BILLETE = [
   ["Billete", ["numero_serie", "firmas", "composicion", "ancho", "alto", "impresor", "marca_agua", "seguridad"]],
   ["Emisión", ["primera_fecha", "ultima_fecha"]],
   ["Motivo", ["anverso", "reverso"]],
+  ["Ubicación", ["ubic_tipo", "ubicacion", "ubic_capsula", "ubic_capsula_en", "ubic_album", "ubic_hoja", "ubic_posicion",
+    "ubic_contenedor", "ubic_bandeja"]],
   ["Gradación profesional", ["grading_empresa", "grading_numero", "grado"]],
-  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+  ["Personal", ["etiqueta", "color", "tema", "comentario"]],
 ];
 const AYUDAS_BILLETE = { catalogo1: "Ej.: P# 160 (Pick)", numero_serie: "Ej.: 9A1234567",
   nombre: "Vacío = se forma solo (valor facial y asunto)." };
@@ -181,8 +204,11 @@ const BD = (() => {
   function abrir() {
     if (abierta) return abierta;
     abierta = new Promise((ok, mal) => {
-      const r = indexedDB.open("dma-numismatica", 1);
-      r.onupgradeneeded = () => { const db = r.result; db.createObjectStore("kv"); db.createObjectStore("img"); db.createObjectStore("mini"); };
+      const r = indexedDB.open("dma-numismatica", 2);
+      r.onupgradeneeded = () => {   // v2: almacén «pdf» para los catálogos (PDF, portadas y texto para buscar)
+        const db = r.result;
+        for (const al of ["kv", "img", "mini", "pdf"]) if (!db.objectStoreNames.contains(al)) db.createObjectStore(al);
+      };
       r.onsuccess = () => ok(r.result);
       r.onerror = () => mal(r.error);
     });
@@ -291,7 +317,8 @@ async function reducir(blob, lado, calidad = 0.85) {
     c.width = Math.max(1, Math.round(im.naturalWidth * k));
     c.height = Math.max(1, Math.round(im.naturalHeight * k));
     c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, "image/jpeg", calidad));
+    const png = blob.type === "image/png";            // monedas recortadas con fondo transparente
+    return await new Promise((ok) => c.toBlob(ok, png ? "image/png" : "image/jpeg", calidad));
   } catch { return null; }
 }
 const observador = "IntersectionObserver" in window ? new IntersectionObserver((ents) => {
@@ -310,6 +337,7 @@ const fotoHtml = (nombre, cls = "foto", grande = false) =>
 
 // ============================================================================ interfaz común
 function aviso(txt, ms = 2600) {
+  document.querySelectorAll(".aviso").forEach((x) => x.remove());   // un aviso nuevo sustituye al anterior
   const a = document.createElement("div");
   a.className = "aviso"; a.textContent = txt;
   document.body.appendChild(a);
@@ -363,13 +391,23 @@ async function pintar() {
   $("#pie").classList.toggle("oculto", !D);
   if (!D) return portada();
   if (r !== "editar" && r !== "nueva") editando = null;
-  marcarPie(r || "inicio");
+  marcarPie(r === "material" ? "materiales" : ["etiquetas", "separadores", "seguro", "catalogos", "catalogo"].includes(r)
+    ? "herramientas" : r || "inicio");
+  if (r !== "catalogo" && typeof cerrarVisorCatalogo === "function") cerrarVisorCatalogo();
   if (r === "coleccion") return vistaColeccion("moneda");
   if (r === "billetes") return vistaColeccion("billete");
   if (r === "moneda") return vistaMoneda(Number(arg));
   if (r === "editar") return vistaEditar(Number(arg));
   if (r === "nueva") return vistaEditar(null, arg ? Number(arg) : null);
   if (r === "estadisticas") return vistaEstadisticas();
+  if (r === "herramientas") return vistaHerramientas();
+  if (r === "materiales") return vistaMateriales();
+  if (r === "material") return vistaMaterial(Number(arg));
+  if (r === "etiquetas") return vistaEtiquetas();
+  if (r === "separadores") return vistaSeparadores();
+  if (r === "seguro") return vistaSeguro();
+  if (r === "catalogos") return vistaCatalogos();
+  if (r === "catalogo") return vistaCatalogo(Number(arg), location.hash.split("/")[2]);
   return vistaInicio();
 }
 
@@ -435,7 +473,7 @@ function vistaInicio() {
     `<a href="#coleccion" data-estado="${k}">${n}: <b>${entero(c)}</b></a>`).join("")}</div></div>
   <div class="dos">
     <div class="panel"><h2>Por país</h2><table>${top.map(([p, d]) => `<tr><td><a href="#coleccion" data-pais="${esc(p)}"
-      style="color:inherit;text-decoration:none">${esc(p)}</a><div class="bar" style="width:${(d.f / maxF) * 100}%"></div></td>
+      style="color:inherit;text-decoration:none">${banderaHtml(p)}${esc(p)}</a><div class="bar" style="width:${(d.f / maxF) * 100}%"></div></td>
       <td class="n">${entero(d.f)} fichas<br><small style="color:var(--texto2)">${euros(d.v)}</small></td></tr>`).join("") ||
       `<tr><td class="vacio">Sin monedas</td></tr>`}</table></div>
     <div class="panel"><h2>Condición (unidades)</h2><table>${condOrd.map(([c, n]) =>
@@ -459,14 +497,27 @@ function vistaInicio() {
 
 // ============================================================================ colección
 function tarjeta(m) {
-  const sub = [m.pais, m.anio, m.ceca].filter((x) => !vacio(x)).join(" · ");
+  const sub = banderaHtml(m.pais) + esc([m.pais, m.anio, m.ceca].filter((x) => !vacio(x)).join(" · "));
   const chips = ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("");
   const cond = m.condicion ? `<span class="chip gris">${esc(m.condicion)}</span>` : "";
   const cant = m.tengo && (m.cantidad ?? 1) > 1 ? `<span class="chip gris">×${m.cantidad}</span>` : "";
   const v = valorUnitario(m);
-  return `<button class="mon" data-id="${m.id}"><span class="fotos">${fotoHtml(m.img_anverso)}${fotoHtml(m.img_reverso)}</span>
-    <span class="datos"><span class="tit">${esc(titulo(m))}</span><span class="sub">${esc(sub)}</span>
+  return `<button class="mon${esBillete(m) ? " bil" : ""}" data-id="${m.id}"><span class="fotos">${fotoHtml(m.img_anverso)}${fotoHtml(m.img_reverso)}</span>
+    <span class="datos"><span class="tit">${esc(titulo(m))}</span><span class="sub">${sub}</span>
     <span class="chips">${chips}${cond}${cant}${v !== null ? `<span class="precio">${euros(v)}</span>` : ""}</span></span></button>`;
+}
+// «Vista de fichas» (como en el PC): fotos grandes y los datos principales en pastillas
+const vistaFichas = () => { try { return localStorage.getItem("vista_fichas") === "1"; } catch { return false; } };
+function tarjetaFicha(m) {
+  const b = esBillete(m), v = valorUnitario(m);
+  const pastillas = (b ? [["Valor facial", m.denominacion], ["Año", m.anio], ["Pick", m.catalogo1], ["Nº serie", m.numero_serie], ["Estado", m.condicion]]
+    : [["Año", m.anio], ["Ceca", m.ceca], ["KM#", kmEtq(m, false) || m.catalogo1], ["Metal", m.composicion], ["Estado", m.condicion]])
+    .filter(([, x]) => !vacio(x)).map(([k, x]) => `<span class="pas"><i>${k}</i>${esc(x)}</span>`).join("");
+  const chips = ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("");
+  return `<button class="mon ficha${b ? " bil" : ""}" data-id="${m.id}"><span class="fotos">${fotoHtml(m.img_anverso)}${fotoHtml(m.img_reverso)}</span>
+    <span class="datos"><span class="tit">${esc(titulo(m))}</span><span class="sub">${banderaHtml(m.pais)}${esc([m.pais, m.periodo].filter((x) => !vacio(x)).join(" · "))}</span>
+    ${m.asunto ? `<span class="asu">${esc(m.asunto)}</span>` : ""}<span class="pastillas">${pastillas}</span>
+    <span class="chips">${chips}${(m.cantidad ?? 1) > 1 && m.tengo ? `<span class="chip gris">×${m.cantidad}</span>` : ""}${v !== null ? `<span class="precio">${euros(v)}</span>` : ""}</span></span></button>`;
 }
 function enlazarTarjetas() {
   $("#vista").querySelectorAll(".mon").forEach((b) => b.addEventListener("click", () => ir("moneda/" + b.dataset.id)));
@@ -501,12 +552,13 @@ function vistaColeccion(clase = seccion) {
   const billetes = clase === "billete";
   const grupos = filtro.verPor ? contarGrupos(filtro.verPor) : [];
   cabecera({
-    titulo: billetes ? "Billetes" : "Colección",
+    titulo: billetes ? "Billetes" : "Monedas",
     botones: `<button class="bcab" id="nuevaLista">+ ${billetes ? "Billete" : "Moneda"}</button>`,
     herramientas: `<div class="barra"><input type="search" id="buscar" placeholder="${billetes ? "Buscar (país, año, Pick, nº de serie…)" : "Buscar (país, año, asunto, KM#…)"}" value="${esc(filtro.texto)}">
       <select id="orden" aria-label="Orden">${[["nombre", "País y moneda"], ["titulo", "Nombre"], ["anio", "Año ↑"], ["anio_desc", "Año ↓"],
         ["valor", "Valor"], ["alta", "Últimas añadidas"], ["indice", "Índice"]].map(([k, n]) =>
-        `<option value="${k}" ${k === filtro.orden ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        `<option value="${k}" ${k === filtro.orden ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <button class="bvista" id="modoVista" title="Cambiar entre tarjetas y fichas">${vistaFichas() ? "▦ Tarjetas" : "▤ Fichas"}</button></div>
       <div class="barra"><select id="verPor" aria-label="Ver por"><option value="">Ver por…</option>${VER_POR.map(([k, n]) =>
         `<option value="${k}" ${k === filtro.verPor ? "selected" : ""}>${n}</option>`).join("")}</select>
       <select id="valor" aria-label="Valor" ${filtro.verPor ? "" : "disabled"} style="flex:1 1 auto;max-width:none">
@@ -521,7 +573,7 @@ function vistaColeccion(clase = seccion) {
     const total = MON.filter((m) => esBillete(m) === billetes).length;
     $("#vista").innerHTML = `<div class="info"><span>${entero(l.length)} de ${entero(total)} ${billetes ? "billetes" : "fichas"}</span>
       <span>${euros(l.reduce((s, m) => s + (valorUnitario(m) || 0) * unidades(m), 0))}</span></div>
-      ${l.length ? `<div class="rejilla">${vis.map(tarjeta).join("")}</div>` : `<div class="vacio">${total ? `No hay ${billetes ? "billetes" : "monedas"} con este filtro.` : billetes ? "Todavía no hay billetes. Pulsa «+ Billete»." : "Todavía no hay monedas."}</div>`}
+      ${l.length ? `<div class="rejilla${vistaFichas() ? " fichas" : ""}">${vis.map(vistaFichas() ? tarjetaFicha : tarjeta).join("")}</div>` : `<div class="vacio">${total ? `No hay ${billetes ? "billetes" : "monedas"} con este filtro.` : billetes ? "Todavía no hay billetes. Pulsa «+ Billete»." : "Todavía no hay monedas."}</div>`}
       ${l.length > vis.length ? `<button class="mas" id="mas">Mostrar más (${entero(l.length - vis.length)} más)</button>` : ""}`;
     activarFotos($("#vista"));
     enlazarTarjetas();
@@ -533,6 +585,11 @@ function vistaColeccion(clase = seccion) {
     espera = setTimeout(() => { filtro.texto = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); }, 180);
   });
   $("#orden").onchange = (e) => { filtro.orden = e.target.value; pintarLista(); };
+  $("#modoVista").onclick = (e) => {
+    try { localStorage.setItem("vista_fichas", vistaFichas() ? "" : "1"); } catch { /* */ }
+    e.target.textContent = vistaFichas() ? "▦ Tarjetas" : "▤ Fichas";
+    pintarLista();
+  };
   $("#verPor").onchange = (e) => { filtro.verPor = e.target.value; filtro.valor = ""; filtro.mostrar = POR_PAGINA; vistaColeccion(clase); };
   $("#nuevaLista").onclick = () => ir("nueva");
   $("#valor").onchange = (e) => { filtro.valor = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); };
@@ -564,7 +621,8 @@ const DETALLES = [
   ["Tamaño / forma", ["composicion", "comp_detalles", "peso_t", "diametro_t", "grosor_t", "borde", "listel", "forma", "orientacion"]],
   ["Motivo", ["anverso", "reverso"]],
   ["Emisión", ["primer_anio", "primera_fecha_t", "ultimo_anio", "ultima_fecha_t"]],
-  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+  ["Ubicación", ["ubicacion", "ubic_tipo", "ubic_capsula", "ubic_capsula_en", "ubic_album", "ubic_hoja_t", "ubic_contenedor", "ubic_bandeja"]],
+  ["Personal", ["etiqueta", "color", "tema", "comentario"]],
   ["Otros", ["indice", "indice_personal", "pcgs", "rareza", "alta_t", "modificado_t"]],
 ];
 const DETALLES_BILLETE = [
@@ -575,14 +633,15 @@ const DETALLES_BILLETE = [
   ["Billete", ["numero_serie", "firmas", "composicion", "medidas_t", "impresor", "ceca", "marca_agua", "seguridad"]],
   ["Motivo", ["anverso", "reverso"]],
   ["Emisión", ["primera_fecha_t", "ultima_fecha_t"]],
-  ["Personal", ["ubicacion", "etiqueta", "color", "tema", "comentario"]],
+  ["Ubicación", ["ubicacion", "ubic_tipo", "ubic_capsula", "ubic_capsula_en", "ubic_album", "ubic_hoja_t", "ubic_contenedor", "ubic_bandeja"]],
+  ["Personal", ["etiqueta", "color", "tema", "comentario"]],
   ["Otros", ["indice", "indice_personal", "pcgs", "rareza", "alta_t", "modificado_t"]],
 ];
 const ETQ_DET = { medidas_t: "Medidas", anio_var: "Año de emisión", estado_txt: "Estado", condicion_txt: "Condición", grado_txt: "Gradación",
   reemplazar_txt: "Reemplazar", cantidades_txt: "Cantidades", valor_t: "Valor estimado", valor_ucoin_t: "Valor de catálogo",
   pagado_t: "Precio de compra", cobrado_t: "Valor de venta", peso_t: "Peso", diametro_t: "Diámetro", grosor_t: "Grosor",
   primera_fecha_t: "Primera fecha", ultima_fecha_t: "Última fecha", alta_t: "Registro agregado", modificado_t: "Última modificación",
-  indice: "Índice", catalogo1: "Nº World Coins" };
+  indice: "Índice", catalogo1: "Nº World Coins", ubicacion: "Lugar", ubic_hoja_t: "Hoja / posición" };
 function datosDetalle(m) {
   const d = { ...m };
   d.anio_var = [m.anio, m.variante].filter((x) => !vacio(x)).join(" ");
@@ -606,6 +665,7 @@ function datosDetalle(m) {
   d.grosor_t = m.grosor !== null && m.grosor !== undefined ? numTxt(m.grosor) + " mm" : "";
   for (const k of ["primera_fecha", "ultima_fecha", "alta", "modificado"]) d[k + "_t"] = fechaTxt(m[k]);
   d.medidas_t = m.ancho != null && m.alto != null ? `${numTxt(m.ancho)} × ${numTxt(m.alto)} mm` : "";
+  d.ubic_hoja_t = [m.ubic_hoja ? `hoja ${m.ubic_hoja}` : "", m.ubic_posicion ? `posición ${m.ubic_posicion}` : ""].filter(Boolean).join(" · ");
   return d;
 }
 function vistaMoneda(id) {
@@ -615,7 +675,7 @@ function vistaMoneda(id) {
   const billete = esBillete(m);
   const etq = (k) => (billete && ETQ_BILLETE[k]) || ETQ_DET[k] || ETQ[k] || k;
   const secciones = (billete ? DETALLES_BILLETE : DETALLES).map(([g, ks]) => {
-    const filas = ks.filter((k) => !vacio(d[k])).map((k) => `<dt>${esc(k === "catalogo1" && !billete ? "Nº World Coins" : etq(k))}</dt><dd>${esc(d[k])}</dd>`).join("");
+    const filas = ks.filter((k) => !vacio(d[k])).map((k) => `<dt>${esc(k === "catalogo1" && !billete ? "Nº World Coins" : etq(k))}</dt><dd>${k === "pais" ? banderaHtml(d[k]) : ""}${esc(d[k])}</dd>`).join("");
     return filas ? `<div class="panel"><h2>${g}</h2><dl>${filas}</dl></div>` : "";
   });
   const movs = (t, n) => {
@@ -628,16 +688,21 @@ function vistaMoneda(id) {
   $("#vista").innerHTML = `
     ${m.img_anverso || m.img_reverso ? `<div class="grandes"><figure>${fotoHtml(m.img_anverso, "", true)}<figcaption>ANVERSO</figcaption></figure>
       <figure>${fotoHtml(m.img_reverso, "", true)}<figcaption>REVERSO</figcaption></figure></div>` : ""}
-    <div class="titulo"><h2>${esc(titulo(m))}</h2><p>${esc([m.pais, m.anio].filter((x) => !vacio(x)).join(" · "))}</p>
+    <div class="titulo"><h2>${esc(titulo(m))}</h2><p>${banderaHtml(m.pais)}${esc([m.pais, m.anio].filter((x) => !vacio(x)).join(" · "))}</p>
       <div class="chips" style="margin-top:8px">${ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("")}</div></div>
     <div class="dos"><div>${secciones.slice(0, 3).join("")}${movs("compras", "Compras")}${movs("ventas", "Ventas")}</div>
       <div>${secciones.slice(3).join("")}</div></div>
     <div class="panel"><h2>Buscar en internet</h2><div class="enlaces">${enlacesWeb(m, q)}</div></div>
-    <div class="acciones"><button id="clonar">Duplicar</button><button id="borrar" class="malo">Eliminar</button></div>`;
+    <div class="acciones"><button id="fichaPdf">📄 Ficha en PDF</button><button id="etqUna">Etiqueta</button>
+      <button id="enCatalogos">Buscar en mis catálogos</button><button id="clonar">Duplicar</button>
+      <button id="borrar" class="malo">Eliminar</button></div>`;
   activarFotos($("#vista"));
   $("#vista").querySelectorAll(".grandes img").forEach((im) => im.addEventListener("click", () => verGrande(im.dataset.img)));
   $("#editar").onclick = () => ir("editar/" + id);
   $("#clonar").onclick = () => ir("nueva/" + id);
+  $("#fichaPdf").onclick = () => fichaPdfUna(m);
+  $("#etqUna").onclick = () => { etq.marcadas = new Set([m.id]); ir("etiquetas"); };
+  $("#enCatalogos").onclick = () => buscarEnCatalogos(m);
   $("#borrar").onclick = async () => {
     if (!(await confirmar(billete ? "Eliminar billete" : "Eliminar moneda", `¿Eliminar «${esc(titulo(m))}»? No se puede deshacer.`, "Eliminar", true))) return;
     D.monedas = D.monedas.filter((x) => x.id !== id);
@@ -683,6 +748,11 @@ function sugerencias(clave, pais, form) {
       tipos = tipos.filter((t) => normalizar(t.denominacion) === den);
     tipos.forEach((t) => add(t[clave]));
   }
+  if (UBIC_MATERIAL[clave]) {                         // los materiales que tengo primero, luego el catálogo
+    D.monedas.forEach((m) => add(m[clave]));
+    valoresUbicacion(UBIC_MATERIAL[clave]).forEach(add);
+    return out;
+  }
   ((billete && LISTAS_BILLETE[clave]) || LISTAS_FIJAS[clave] || []).forEach(add);
   const cat = D.catalogo;
   if (cat && clave === "pais") (cat.paises || []).map((p) => p.nombre).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
@@ -700,7 +770,7 @@ function sugerencias(clave, pais, form) {
   return out;
 }
 function etiquetaCampo(k) {
-  return (editando && editando.clase === "billete" && ETQ_BILLETE[k]) || ETQ[k];
+  return (editando && editando.clase === "billete" && ETQ_BILLETE[k]) || ETQ_UBIC[k] || ETQ[k];
 }
 function campoHtml(k, v) {
   const t = TIPO[k];
@@ -713,16 +783,17 @@ function campoHtml(k, v) {
     const lista = ops.includes(v ?? "") || vacio(v) ? ops : [...ops, v];
     input = `<select name="${k}">${lista.map((o) => `<option value="${esc(o)}" ${String(v ?? "") === o ? "selected" : ""}>${esc(k === "condicion" ? condicionTxt(o) : o)}</option>`).join("")}</select>`;
   } else if (k === "comentario" || k === "anverso" || k === "reverso") {
-    input = `<textarea name="${k}" ${k !== "comentario" ? 'style="min-height:60px"' : ""}>${esc(v ?? "")}</textarea>`;
+    input = `<textarea name="${k}" ${k !== "comentario" ? 'style="min-height:96px"' : ""}>${esc(v ?? "")}</textarea>`;
   } else if (t === "fecha") {
     input = `<input type="date" name="${k}" value="${esc(v ?? "")}">`;
   } else if (t === "int" || t === "num") {
     input = `<input type="text" inputmode="decimal" name="${k}" value="${esc(t === "num" ? numTxt(v) : v ?? "")}">`;
   } else {
-    const lista = LISTAS_FIJAS[k] || LISTAS_BILLETE[k] || LISTAS_DINAMICAS.has(k) || k === "periodo" || k === "ceca" ? ` list="l_${k}"` : "";
+    const lista = LISTAS_FIJAS[k] || LISTAS_BILLETE[k] || LISTAS_DINAMICAS.has(k) || UBIC_MATERIAL[k] || k === "periodo" || k === "ceca" ? ` list="l_${k}"` : "";
     input = `<input type="text" name="${k}" value="${esc(v ?? "")}"${lista} autocomplete="off" ${k === "nombre" ? `placeholder="${esc(nombreAuto(editando.datos))}"` : ""}><datalist id="l_${k}"></datalist>`;
   }
-  return `<div class="campo"><label>${esc(etiquetaCampo(k))}</label>${input}${ayuda}</div>`;
+  const band = k === "pais" ? `<span id="banderaPais">${banderaHtml(v)}</span>` : "";
+  return `<div class="campo"><label>${esc(etiquetaCampo(k))}${band}</label>${input}${ayuda}</div>`;
 }
 function vistaEditar(id, clonDe = null) {
   const nueva = id === null || Number.isNaN(id);
@@ -759,12 +830,14 @@ function vistaEditar(id, clonDe = null) {
       ${E.fotos[k] ? `<img data-img="${esc(E.fotos[k])}" data-grande="0" alt="">` : `<div class="hueco">sin foto</div>`}
       <figcaption style="font-size:12px;color:var(--texto2);margin-top:6px">${k === "img_anverso" ? "ANVERSO" : "REVERSO"}</figcaption>
       <div class="bots"><button type="button" data-foto="${k}">${E.fotos[k] ? "Cambiar" : "Foto"}</button>
-      ${E.fotos[k] ? `<button type="button" data-sinfoto="${k}">Quitar</button>` : ""}</div></figure>`).join("")}</div></div>
+      ${E.fotos[k] ? `<button type="button" data-sinfoto="${k}">Quitar</button>` : ""}</div>
+      <div class="bots"><button type="button" data-recortar="${k}">✂ Recortar ${k === "img_anverso" ? "anverso" : "reverso"}</button></div></figure>`).join("")}</div></div>
     ${secciones}${movHtml("compras")}${movHtml("ventas")}
     <div class="acciones"><button type="button" class="boton pri" id="guardar2">Guardar</button>
       <button type="button" id="cancelar">Cancelar</button></div></form>`;
   activarFotos($("#vista"));
   const form = $("#form");
+  form.elements.pais?.addEventListener("input", (e) => { const b = $("#banderaPais"); if (b) b.innerHTML = banderaHtml(e.target.value); });
   if (!billete) {
     pintarCatalogo(form);
     let espera;
@@ -802,6 +875,7 @@ function vistaEditar(id, clonDe = null) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.foto) { recoger(); elegirFoto(b.dataset.foto); }
+    else if (b.dataset.recortar) { recoger(); recortarFoto(b.dataset.recortar); }
     else if (b.dataset.sinfoto) { recoger(); E.fotos[b.dataset.sinfoto] = null; vistaEditar(id, clonDe); }
     else if (b.dataset.anadir) { recoger(); E[b.dataset.anadir].push({ fecha: hoy(), cantidad: 1, valor: null, persona: "" }); vistaEditar(id, clonDe); }
     else if (b.dataset.quitar !== undefined) { recoger(); const t = b.closest(".movs").dataset.t; E[t].splice(Number(b.dataset.quitar), 1); vistaEditar(id, clonDe); }
@@ -811,6 +885,24 @@ function vistaEditar(id, clonDe = null) {
     if (e.target.id === "catTipo") { recoger(); elegirTipoCatalogo(e.target.value); vistaEditar(id, clonDe); }
     else if (e.target.id === "catAnio") { recoger(); elegirAnioCatalogo(Number(e.target.value)); vistaEditar(id, clonDe); }
   });
+  const ubicEstado = () => {
+    const tipo = form.elements.ubic_tipo?.value || "";
+    const activos = new Set(UBIC_ACTIVOS[tipo] || CAMPOS_UBIC);
+    if (tipo === "Cápsula" || tipo === "Cartón (holder 2×2)") {
+      const en = form.elements.ubic_capsula_en?.value || "";
+      if (en === "Álbum") ["ubic_album", "ubic_hoja", "ubic_posicion"].forEach((k) => activos.add(k));
+      else if (en && en !== "Suelta") ["ubic_contenedor", "ubic_bandeja"].forEach((k) => activos.add(k));
+    }
+    for (const k of CAMPOS_UBIC) {
+      const el = form.elements[k];
+      if (!el) continue;
+      el.disabled = !activos.has(k);
+      el.closest(".campo")?.classList.toggle("apagado", !activos.has(k));
+    }
+  };
+  form.elements.ubic_tipo?.addEventListener("change", ubicEstado);
+  form.elements.ubic_capsula_en?.addEventListener("change", ubicEstado);
+  ubicEstado();
   const guardar = async () => { recoger(); await guardarMoneda(); };
   $("#guardar").onclick = guardar;
   $("#guardar2").onclick = guardar;
@@ -965,6 +1057,147 @@ function elegirFoto(lado) {
   };
   inp.click();
 }
+// ============================================================================ tratamiento de imagen
+function elegirArchivos(varios = false) {
+  return new Promise((ok) => {
+    const inp = $("#elegirFoto");
+    inp.value = ""; inp.multiple = varios;
+    inp.onchange = () => ok([...inp.files]);
+    inp.click();
+  });
+}
+const nombreTratada = (indice, lado, ext) =>
+  `${indice || "nueva"}_${lado === "img_anverso" ? "a" : "r"}_trat${Date.now().toString(36)}.${ext}`;
+/** Botón «Recortar» de la ficha: recorta la foto que ya tiene (o una nueva) y la pone en ese lado. */
+async function recortarFoto(lado) {
+  const E = editando;
+  let fuente = E.fotos[lado] ? await BD.leer("img", E.fotos[lado]) : null;
+  if (!fuente) {
+    const t = E.clase !== "billete" ? indiceCatalogo().porUrl.get(E.tipoUrl || E.datos.ucoin_url) : null;
+    const cat = t && imgCat(t, lado);
+    if (cat) fuente = await BD.leer("img", cat);
+  }
+  if (!fuente) fuente = (await elegirArchivos())[0];
+  if (!fuente) return;
+  let res;
+  try {
+    res = await Recorte.editar(fuente, { tipo: E.clase === "billete" ? "billete" : "moneda",
+      usar: "Usar", titulo: lado === "img_anverso" ? "Recortar anverso" : "Recortar reverso" });
+  } catch (ex) { return aviso("No se pudo abrir la imagen: " + ex.message, 4000); }
+  if (!res) return;
+  const nombre = nombreTratada(E.datos.indice, lado, res.ext);
+  await BD.poner("img", nombre, res.blob);
+  E.fotos[lado] = nombre;
+  E.fotoNueva = true;
+  aviso("Imagen recortada puesta en el " + (lado === "img_anverso" ? "anverso" : "reverso") + " (se guarda al guardar la ficha)");
+  pintar();
+}
+function vistaHerramientas() {
+  cabecera({ titulo: "Herramientas" });
+  $("#vista").innerHTML = `<div class="panel"><h2>Tratamiento de imagen</h2>
+    <div class="herram">
+      <button class="htool" data-trat="moneda"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <circle cx="24" cy="24" r="15"/><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8" stroke-dasharray="0"/></svg>
+        <b>Tratamiento imagen moneda</b><small>Recorta la moneda en círculo</small></button>
+      <button class="htool" data-trat="billete"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <rect x="7" y="14" width="34" height="20" rx="1.5"/><circle cx="24" cy="24" r="4"/><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8"/></svg>
+        <b>Tratamiento imagen billete</b><small>Lo endereza y lo recorta en rectángulo</small></button>
+    </div>
+    <p class="nota">Elige una o varias fotos (de la fototeca o haz una con la cámara). Si la detección no acierta,
+    mueve y ajusta el círculo o el rectángulo con el dedo. Después la pones como anverso o reverso de una pieza
+    de la colección, o la guardas en Fotos. Sale mejor con la pieza sobre un fondo liso que contraste.</p></div>
+    <div class="panel"><h2>Etiquetas y separadores</h2>
+    <div class="herram">
+      <button class="htool" data-ir="etiquetas"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <rect x="5" y="15" width="38" height="18" rx="1.5"/><path d="M10 21h7M19 21h12M10 27h5M17 27h18"/></svg>
+        <b>Etiquetas de monedas</b><small>PAIS, AÑO, CECA, KM# y MOTIVO · 42 × 15 mm</small></button>
+      <button class="htool" data-ir="separadores"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M9 6h17l3 5h10v32H9z"/><path d="M13 12h9"/></svg>
+        <b>Separadores</b><small>Países, años o lo que escribas · 50 × 55 mm</small></button>
+    </div>
+    <p class="nota">Con vista previa de la hoja y «Empezar en el hueco nº» para aprovechar hojas empezadas.
+    Al imprimir, elige tamaño real (100 %).</p></div>
+    <div class="panel"><h2>Seguro y catálogos</h2>
+    <div class="herram">
+      <button class="htool" data-ir="seguro"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M11 4h19l8 8v32H11z"/><path d="M30 4v8h8"/><circle cx="20" cy="17" r="5"/><path d="M16 27h16M16 32h16M16 37h10"/></svg>
+        <b>Fichas para el seguro (PDF)</b><small>Una pieza por página A4, con portada y totales</small></button>
+      <button class="htool" data-ir="catalogos"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M10 6h24v36H10z"/><path d="M14 6v36M34 10h4v34H14"/><circle cx="24" cy="21" r="5"/></svg>
+        <b>Catálogos (PDF)</b><small>Krause, Áureo & Calicó… dentro de la app, con búsqueda</small></button>
+    </div></div>`;
+  $("#vista").querySelectorAll("[data-trat]").forEach((b) => b.addEventListener("click", () => tratarImagenes(b.dataset.trat)));
+  $("#vista").querySelectorAll(".htool[data-ir]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
+}
+async function tratarImagenes(tipo) {
+  const fotos = await elegirArchivos(true);
+  for (let i = 0; i < fotos.length; i++) {
+    let res;
+    try {
+      res = await Recorte.editar(fotos[i], { tipo, usar: "Siguiente ›",
+        titulo: (tipo === "moneda" ? "Moneda" : "Billete") + (fotos.length > 1 ? ` ${i + 1} de ${fotos.length}` : "") });
+    } catch (ex) { aviso(`No se pudo abrir ${fotos[i].name}: ${ex.message}`, 4000); continue; }
+    if (!res) { if (i + 1 < fotos.length && !(await confirmar("¿Seguir con la siguiente foto?", "", "Seguir"))) break; continue; }
+    const op = await hoja("¿Qué hago con la imagen recortada?", [
+      { txt: "Anverso de una pieza…", sub: "Elige la moneda o billete de tu colección" },
+      { txt: "Reverso de una pieza…", sub: "Elige la moneda o billete de tu colección" },
+      { txt: "Guardar en Fotos / Archivos" }]);
+    if (op === 0 || op === 1) await asignarTratada(res, tipo, op === 0 ? "img_anverso" : "img_reverso");
+    else if (op === 2) await compartirImagen(res, fotos[i].name, tipo);
+  }
+}
+async function compartirImagen(res, nombreOrigen, tipo) {
+  const base = String(nombreOrigen || "imagen").replace(/\.[^.]*$/, "");
+  const archivo = new File([res.blob], `${base}_${tipo}.${res.ext}`, { type: res.blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo] }); return; } catch (ex) { if (ex.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(archivo); a.download = archivo.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/** Lista para elegir una pieza (con buscador). Devuelve el id o null. */
+function elegirPieza(tipo, lado) {
+  return new Promise((ok) => {
+    const piezas = MON.filter((m) => (tipo === "billete") === esBillete(m))
+      .sort((a, b) => titulo(a).localeCompare(titulo(b), "es"));
+    const v = document.createElement("div");
+    v.className = "velo";
+    v.innerHTML = `<div class="hoja elegir"><h3>${lado === "img_anverso" ? "Anverso" : "Reverso"} de… (${tipo === "billete" ? "billetes" : "monedas"})</h3>
+      <input type="search" placeholder="Buscar por país, valor, año…" autocomplete="off">
+      <div class="lista"></div><button class="op" data-i="-1" style="text-align:center;color:var(--texto2)">Cancelar</button></div>`;
+    const lista = v.querySelector(".lista"), q = v.querySelector("input");
+    const pintarLista = () => {
+      const t = normalizar(q.value.trim());
+      const vis = piezas.filter((m) => !t || normalizar([titulo(m), m.pais, m.periodo, m.anio, m.indice].filter(Boolean).join(" ")).includes(t)).slice(0, 150);
+      lista.innerHTML = vis.length ? vis.map((m) => `<button class="op" data-id="${m.id}">${esc(titulo(m))}
+        <small>${esc([m.pais, m.anio, m[lado] ? "ya tiene imagen: se cambiará" : ""].filter(Boolean).join(" · "))}</small></button>`).join("")
+        : `<p>No hay ${tipo === "billete" ? "billetes" : "monedas"} que coincidan.</p>`;
+    };
+    q.addEventListener("input", pintarLista);
+    v.addEventListener("click", (e) => {
+      const b = e.target.closest("button.op");
+      if (!b && e.target !== v) return;
+      v.remove();
+      ok(b && b.dataset.id ? Number(b.dataset.id) : null);
+    });
+    document.body.appendChild(v);
+    pintarLista();
+  });
+}
+async function asignarTratada(res, tipo, lado) {
+  const id = await elegirPieza(tipo, lado);
+  if (id === null) return;
+  const m = D.monedas.find((x) => x.id === id);
+  const nombre = nombreTratada(m.indice, lado, res.ext);
+  await BD.poner("img", nombre, res.blob);
+  m[lado] = nombre;
+  m.modificado = hoy();
+  await guardarEstado();
+  aviso(`Puesta como ${lado === "img_anverso" ? "anverso" : "reverso"} de «${titulo(m)}»`);
+}
+
 async function guardarMoneda() {
   const E = editando;
   const d = {};
@@ -1096,14 +1329,15 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     if (!json) throw new Error("No es una copia de DMA para iPad (falta «dma.json»). En el PC usa Archivo ▾ → Exportar para iPad/iPhone.");
     const datos = JSON.parse(await (await Zip.leer(f, json)).text());
     if (datos.formato !== FORMATO) throw new Error("El archivo no es de Software Numismático.");
-    const imgs = ents.filter((x) => (x.nombre.startsWith("imagenes/") || x.nombre.startsWith("catalogo_img/")) && !x.nombre.endsWith("/"));
+    const imgs = ents.filter((x) => (x.nombre.startsWith("imagenes/") || x.nombre.startsWith("catalogo_img/")
+      || x.nombre.startsWith("materiales_img/")) && !x.nombre.endsWith("/"));
     await Promise.all([BD.vaciar("img"), BD.vaciar("mini")]);
     urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear();
     for (let i = 0; i < imgs.length; i += 25) {
       progreso(`Guardando fotos… ${Math.min(i + 25, imgs.length)} de ${imgs.length}`);
       const lote = [];
       for (const x of imgs.slice(i, i + 25)) lote.push([x.nombre.startsWith("catalogo_img/") ? "cat/" + x.nombre.slice(13)
-        : x.nombre.slice(9), await Zip.leer(f, x)]);
+        : x.nombre.startsWith("materiales_img/") ? "mat/" + x.nombre.slice(15) : x.nombre.slice(9), await Zip.leer(f, x)]);
       // el Blob se guarda copiado (el archivo elegido puede dejar de estar disponible)
       await BD.ponerVarios("img", await Promise.all(lote.map(async ([n, b]) => [n, new Blob([await b.arrayBuffer()], { type: b.type })])));
     }
@@ -1116,10 +1350,11 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     INDICE_CAT = null;
     D = { formato: FORMATO, version: datos.version || 1, origen: datos.origen || "PC", creado: datos.creado || "",
       monedas, compras: datos.compras || [], ventas: datos.ventas || [], catalogo: datos.catalogo || null,
-      cargada: hoy(), cambios: false, enviada: null };
+      materiales: datos.materiales || null, compras_mat: datos.compras_material || [],
+      materiales_actualizado: datos.materiales_actualizado || null, cargada: hoy(), cambios: false, enviada: null };
     await guardarEstado(false);
     progreso(null);
-    const nCat = imgs.filter((x) => x.nombre.startsWith("catalogo_img/")).length;
+    const nCat = imgs.filter((x) => x.nombre.startsWith("catalogo_img/") || x.nombre.startsWith("materiales_img/")).length;
     aviso(`Cargadas ${entero(monedas.length)} fichas y ${entero(imgs.length - nCat)} fotos` +
       ((datos.catalogo || {}).tipos?.length ? ` · catálogo: ${entero(datos.catalogo.tipos.length)} monedas` : ""), 3500);
     ir("inicio");
@@ -1135,6 +1370,10 @@ async function enviarCopia() {
     const datos = { formato: FORMATO, version: D.version || 1, origen: "iPad", creado: new Date().toISOString().slice(0, 19),
       monedas: D.monedas, compras: D.compras, ventas: D.ventas };
     if (D.catalogo) datos.catalogo = D.catalogo;
+    if (Array.isArray(D.materiales) && D.materiales.length) {   // lista de la compra, compras y materiales propios
+      datos.materiales = D.materiales;
+      datos.compras_material = D.compras_mat || [];
+    }
     const archivos = [{ nombre: "dma.json", datos: JSON.stringify(datos) }];
     for (const n of usadas) {
       const b = await BD.leer("img", n);

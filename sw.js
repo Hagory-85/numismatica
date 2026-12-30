@@ -1,6 +1,6 @@
 /* Guarda la app en el iPad/iPhone para que funcione sin internet. Al subir una versión nueva, cambia VERSION. */
-const VERSION = "dma-numismatica-5";
-const ARCHIVOS = ["./", "index.html", "app.js", "zip.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
+const VERSION = "dma-numismatica-8";
+const ARCHIVOS = ["./", "index.html", "app.js", "recorte.js", "materiales_catalogo.js", "materiales.js", "etiquetas.js", "seguro.js", "catalogos.js", "banderas.js", "qrcode.js", "pdfjs/pdf.min.js", "pdfjs/pdf.worker.min.js", "zip.js", "manifest.webmanifest", "icono-180.png", "icono-192.png", "icono-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
