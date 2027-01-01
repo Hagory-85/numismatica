@@ -23,6 +23,26 @@ App web que se instala en la pantalla de inicio desde Safari y funciona sin cone
 Abre esa dirección en **Safari** → **Compartir (□↑)** → **Añadir a pantalla de inicio**. La primera vez ábrela con
 internet; después funciona también sin conexión. Hace falta iOS 16.4 o posterior.
 
+## Usarla sin el PC
+
+La app funciona sola, sin el programa del PC:
+
+- **Empezar:** en la portada, *Importar desde uCoin (Excel)* (en uCoin: Mi colección → Exportar a Excel), *Empezar
+  una colección vacía* o *Cargar copia* (una copia de seguridad de la app o la que exporta el PC).
+- **Copia de seguridad** (⋯ o Herramientas → Datos): un `.zip` con todo (fichas, compras, ventas, fotos, catálogo de
+  uCoin y materiales). Guárdalo en *Archivos* / iCloud Drive. Si cambias de iPad o se borra la app: *Restaurar copia*.
+  Inicio te avisa si tienes cambios y hace más de 7 días de la última copia. Los PDF de «Catálogos» no entran en la
+  copia (son muy grandes): guárdalos tú en iCloud Drive.
+- **Importar desde uCoin (Excel):** añade las monedas o reemplaza la colección. Lee los mismos datos que el PC.
+- **Exportar a Excel (.xlsx):** toda la colección (⋯ / Herramientas) o solo lo que ves en la lista
+  (*⤓ Exportar / Imprimir*). En Estadísticas, *⤓ Excel* exporta la tabla con estados, cantidades y valores.
+- **Imprimir la lista** (la «Vista previa» del PC): desde *⤓ Exportar / Imprimir* o, en el iPad, en la cinta.
+- **Filtro «Otros»:** repetidas, conmemorativas y sin imagen. **Serie vinculada** en cada ficha.
+
+Lo único que sigue necesitando el PC (las webs no dejan que una app web las lea): descargar monedas nuevas del
+catálogo de uCoin y actualizar precios y novedades de Leuchtturm y Pardo. Lo que ya trajo la última copia del PC se
+sigue usando.
+
 ## Pasar la colección del PC al iPad/iPhone
 
 1. En el programa del PC: **Archivo ▾ → Exportar para iPad/iPhone…** Se crea `DMA_para_iPad_aaaammdd.zip` con
@@ -104,6 +124,13 @@ En **Herramientas**:
 - **Etiquetas de monedas** (42 × 15 mm, como las del PC): marca las monedas (con buscador), elige color de fondo o
   sin fondo, borde, KM# con 4 cifras, **bandera después del país**, de dónde sale el MOTIVO, copias y
   **Empezar en el hueco nº**. «KM#:» va siempre junto a su número.
+  - **Tamaño**: normal (ancho × alto), **para cartón 50 × 50** (eliges la ventana: 17,5 a 39,5 mm; la etiqueta ocupa
+    la franja de arriba, 44 mm de ancho) o **según el diámetro de cada moneda** (cada una en el cartón más pequeño
+    en el que cabe). Cuanto más baja, menos datos: sin MOTIVO por debajo de 9 mm y en una línea por debajo de 5,5 mm.
+  - Si la ficha tiene un segundo catálogo, sale también (CAT.: …).
+- **Etiquetas de billetes** (Herramientas → Etiquetas de billetes): tan largas como el billete menos 5 mm por cada
+  lado (su «Ancho» en la ficha) y 15 mm de alto, como las de las cápsulas Quadrum. PAIS y VALOR · AÑO, P#, CAT. y
+  SERIE · MOTIVO (o EMISOR). Normales o profesionales, en color o blanco y negro.
   - **Tipo de etiqueta: Normal o Profesional** (tipo cápsula, con JDM / Software Numismático, KM#, año y moneda, y un
     **QR que abre la moneda en uCoin** si tiene «Ficha en uCoin»). La profesional se imprime **en color o en blanco y
     negro**; la bandera sale siempre en color.
@@ -133,6 +160,20 @@ En **Herramientas**:
 - Los PDF ocupan espacio en el iPad: un Krause completo puede pasar de 1 GB. Los PDF escaneados sin texto se ven,
   pero no se pueden buscar.
 
+## Vista de ordenador (iPad)
+
+En el iPad la app se ve **como el programa del PC**: cinta de botones arriba (Archivo ▾, Monedas/Billetes, Datos,
+Herramientas, con los mismos iconos), **Filtro rápido** y módulos a la izquierda (Estado, Otros, Ver por con casillas y
+banderas), **tabla con columnas** en el centro (toca un título para ordenar, arrastra su borde para cambiar el ancho),
+**panel de detalles** a la derecha (Detalles, Palabras clave / Estado, Imágenes y Búsqueda en línea rápida),
+**panel inferior** (Serie vinculada, Cantidades, Compras, Ventas, Resumen acumulado) y barra de estado.
+
+- Un toque elige la ficha; **dos toques la abren para editar**, como el doble clic del PC.
+- Vista de tabla, de imágenes o de fichas, y tamaño de imagen, en el grupo «Vista» de la cinta.
+- Modo claro / oscuro en «Apariencia».
+- Se pone sola cuando la pantalla es ancha (iPad en horizontal, y en vertical los iPad grandes). En el iPhone sigue
+  el diseño de tarjetas. Para cambiar a mano: menú **Archivo ▾ → Vista de tableta / Vista de ordenador**.
+
 ## Otras novedades
 
 - **Banderas** junto al país en las listas, la ficha, la edición, Inicio y las fichas del seguro.
@@ -140,4 +181,4 @@ En **Herramientas**:
 - **Materiales**: arriba, **Comprado hasta hoy** (lo gastado en material) y **Mi lista de la compra**.
 
 Al subir esta versión a GitHub Pages incluye **todos** los archivos, también los nuevos: **banderas.js**,
-**qrcode.js**, **seguro.js**, **catalogos.js** y la carpeta **pdfjs** (visor de PDF de Mozilla, licencia Apache 2.0).
+**qrcode.js**, **seguro.js**, **catalogos.js**, **escritorio.js**, **iconos_pc.js** y la carpeta **pdfjs** (visor de PDF de Mozilla, licencia Apache 2.0).

@@ -248,8 +248,8 @@ let MON = [];                 // monedas con totales de compras/ventas
 const urls = new Map();       // nombre de imagen → objectURL (miniatura o grande)
 // filtros de la lista: unos para las monedas y otros para los billetes
 const filtros = {
-  moneda: { texto: "", estado: "todas", verPor: "", valor: "", orden: "nombre", mostrar: POR_PAGINA },
-  billete: { texto: "", estado: "todas", verPor: "", valor: "", orden: "nombre", mostrar: POR_PAGINA },
+  moneda: { texto: "", estado: "todas", verPor: "", valor: "", orden: "nombre", mostrar: POR_PAGINA, otro: "" },
+  billete: { texto: "", estado: "todas", verPor: "", valor: "", orden: "nombre", mostrar: POR_PAGINA, otro: "" },
 };
 let filtro = filtros.moneda;
 let seccion = "moneda";        // última lista vista: «Nueva» crea una moneda o un billete
@@ -389,6 +389,8 @@ async function pintar() {
   window.scrollTo(0, 0);
   const [r, arg] = location.hash.replace(/^#/, "").split("/");
   $("#pie").classList.toggle("oculto", !D);
+  $("#vista").scrollTop = 0;
+  if (typeof pcAntes === "function" && pcAntes(r, arg)) return;   // iPad: aspecto del programa del PC
   if (!D) return portada();
   if (r !== "editar" && r !== "nueva") editando = null;
   marcarPie(r === "material" ? "materiales" : ["etiquetas", "separadores", "seguro", "catalogos", "catalogo"].includes(r)
@@ -403,7 +405,7 @@ async function pintar() {
   if (r === "herramientas") return vistaHerramientas();
   if (r === "materiales") return vistaMateriales();
   if (r === "material") return vistaMaterial(Number(arg));
-  if (r === "etiquetas") return vistaEtiquetas();
+  if (r === "etiquetas") return vistaEtiquetas(arg);
   if (r === "separadores") return vistaSeparadores();
   if (r === "seguro") return vistaSeguro();
   if (r === "catalogos") return vistaCatalogos();
@@ -419,10 +421,12 @@ function portada() {
     <h2>Tu colección en el iPad y el iPhone</h2>
     <p>En el programa del PC: <b>Archivo ▾ → Exportar para iPad/iPhone</b>. Pasa el archivo <b>.zip</b> al iPad
     (AirDrop, iCloud Drive, correo…) y cárgalo aquí.</p>
-    <button class="boton pri" id="cargar">Cargar copia del PC…</button>
+    <button class="boton pri" id="cargar">Cargar copia (del PC o de seguridad)…</button>
+    <button class="boton" id="desdeUcoin">Importar desde uCoin (Excel)…</button>
     <button class="boton" id="vaciaNueva">Empezar una colección vacía</button>
     <p style="font-size:13px">Los datos se quedan en este dispositivo: no se suben a ningún sitio.</p></div>`;
   $("#cargar").onclick = () => $("#elegirCopia").click();
+  $("#desdeUcoin").onclick = () => elegirExcelUcoin();
   $("#vaciaNueva").onclick = async () => {
     D = { formato: FORMATO, version: 1, origen: "iPad", creado: new Date().toISOString().slice(0, 19), monedas: [],
       compras: [], ventas: [], catalogo: null, cargada: hoy(), cambios: false };
@@ -455,8 +459,11 @@ function vistaInicio() {
   const condOrd = Object.entries(cond).sort((a, b) => orden(b[0]) - orden(a[0]));
   const ultimas = [...MON].sort((a, b) => String(b.alta || "").localeCompare(String(a.alta || "")) || b.id - a.id).slice(0, 8);
   const est = ESTADOS.map(([k, n]) => [k, n, MON.filter((m) => m[k]).length]);
-  const aviso_ = D.cambios ? `<div class="panel"><div style="padding:12px 14px">Tienes cambios que aún no has enviado al PC.
-    <button class="boton pri" id="enviarYa" style="margin-left:8px">Enviar copia al PC</button></div></div>` : "";
+  const dias = diasDesde(D.copia);
+  const aviso_ = D.cambios && (dias === null || dias >= 7) ? `<div class="panel"><div style="padding:12px 14px">${dias === null
+    ? "Aún no has guardado ninguna copia de seguridad de esta colección." : `Tu última copia de seguridad es de hace ${dias} días y tienes cambios nuevos.`}
+    Guárdala en Archivos / iCloud Drive: si el dispositivo se estropea o se borra la app, la recuperas con «Restaurar».
+    <button class="boton pri" id="enviarYa" style="margin-left:8px">Guardar copia de seguridad</button></div></div>` : "";
   $("#vista").innerHTML = `${aviso_}
   <div class="cifras">
     <div class="cifra"><span>Fichas</span><b>${entero(MON.length)}</b></div>
@@ -483,7 +490,7 @@ function vistaInicio() {
   <div class="panel" style="margin-top:12px"><h2>Últimas añadidas</h2><div style="padding:8px" class="rejilla">
     ${ultimas.map(tarjeta).join("") || `<div class="vacio">Todavía no hay monedas. Pulsa «Nueva».</div>`}</div></div>`;
   activarFotos($("#vista"));
-  $("#enviarYa")?.addEventListener("click", enviarCopia);
+  $("#enviarYa")?.addEventListener("click", copiaSeguridad);
   $("#vista").querySelectorAll("[data-estado]").forEach((a) => a.addEventListener("click", () => {
     seccion = "moneda"; filtro = filtros.moneda;
     Object.assign(filtro, { estado: a.dataset.estado, verPor: "", valor: "", texto: "", mostrar: POR_PAGINA });
@@ -524,8 +531,18 @@ function enlazarTarjetas() {
 }
 function filtradas() {
   const terminos = normalizar(filtro.texto).split(/\s+/).filter(Boolean);
+  let rep = null;
+  if (filtro.otro === "repetidas") {            // misma moneda en varias fichas o cantidad > 1 (como el PC)
+    const g = {};
+    for (const m of MON) if (m.tengo) (g[claveTipo(m)] ||= []).push(m);
+    rep = new Set();
+    for (const x of Object.values(g)) if (x.length > 1 || x.reduce((s, m) => s + unidades(m), 0) > 1) x.forEach((m) => rep.add(m.id));
+  }
   let l = MON.filter((m) => {
     if (esBillete(m) !== (seccion === "billete")) return false;
+    if (rep && !rep.has(m.id)) return false;
+    if (filtro.otro === "conmem" && !(m.asunto || normalizar(m.distribucion).includes("conmem"))) return false;
+    if (filtro.otro === "sin_imagen" && (m.img_anverso || m.img_reverso)) return false;
     if (filtro.estado === "ninguno" ? ESTADOS.some(([k]) => m[k]) : filtro.estado !== "todas" && !m[filtro.estado]) return false;
     if (filtro.verPor && filtro.valor !== "" && valorVerPor(m, filtro.verPor) !== filtro.valor) return false;
     if (terminos.length) {
@@ -565,7 +582,10 @@ function vistaColeccion(clase = seccion) {
         <option value="">${filtro.verPor ? "Todos" : "—"}</option>${grupos.map(([g, n]) =>
         `<option value="${esc(g)}" ${g === filtro.valor ? "selected" : ""}>${esc(g)} (${n})</option>`).join("")}</select></div>
       <div class="seg" id="seg">${[["todas", "Todas"], ...ESTADOS.map(([k, n]) => [k, n])].map(([k, n]) =>
-        `<button data-e="${k}" class="${k === filtro.estado ? "si" : ""}">${n}</button>`).join("")}</div>`,
+        `<button data-e="${k}" class="${k === filtro.estado ? "si" : ""}">${n}</button>`).join("")}</div>
+      <div class="barra"><select id="otro" aria-label="Otros"><option value="">Otros: ninguno</option>${[["repetidas", "Repetidas"], ["conmem", "Conmemorativas"], ["sin_imagen", "Sin imagen"]].map(([k, n]) =>
+        `<option value="${k}" ${k === filtro.otro ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <button class="bvista" id="listaAcciones">⤓ Exportar / Imprimir</button></div>`,
   });
   const pintarLista = () => {
     const l = filtradas();
@@ -585,6 +605,17 @@ function vistaColeccion(clase = seccion) {
     espera = setTimeout(() => { filtro.texto = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); }, 180);
   });
   $("#orden").onchange = (e) => { filtro.orden = e.target.value; pintarLista(); };
+  $("#otro").onchange = (e) => { filtro.otro = e.target.value; filtro.mostrar = POR_PAGINA; pintarLista(); };
+  $("#listaAcciones").onclick = async () => {
+    const l = filtradas(), nom = billetes ? "Billetes" : "Monedas";
+    const i = await hoja(`${entero(l.length)} ${billetes ? "billetes" : "fichas"} en la lista`, [
+      { txt: "Exportar a Excel (.xlsx)", sub: "Las de la lista, con todos sus datos" },
+      { txt: "Imprimir la lista (o guardar en PDF)", sub: "Índice, país, nombre, año, catálogo, estado y valor" },
+      { txt: "Fichas para el seguro de estas piezas", sub: "Una por página A4, con portada" }]);
+    if (i === 0) exportarExcel(l, nom);
+    else if (i === 1) imprimirLista(l, `Colección de ${nom.toLowerCase()}`);
+    else if (i === 2) { seg.marcadas = new Set(l.map((m) => m.id)); seg.ver = "marcadas"; ir("seguro"); }
+  };
   $("#modoVista").onclick = (e) => {
     try { localStorage.setItem("vista_fichas", vistaFichas() ? "" : "1"); } catch { /* */ }
     e.target.textContent = vistaFichas() ? "▦ Tarjetas" : "▤ Fichas";
@@ -692,6 +723,7 @@ function vistaMoneda(id) {
       <div class="chips" style="margin-top:8px">${ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("")}</div></div>
     <div class="dos"><div>${secciones.slice(0, 3).join("")}${movs("compras", "Compras")}${movs("ventas", "Ventas")}</div>
       <div>${secciones.slice(3).join("")}</div></div>
+    ${serieVinculada(m)}
     <div class="panel"><h2>Buscar en internet</h2><div class="enlaces">${enlacesWeb(m, q)}</div></div>
     <div class="acciones"><button id="fichaPdf">📄 Ficha en PDF</button><button id="etqUna">Etiqueta</button>
       <button id="enCatalogos">Buscar en mis catálogos</button><button id="clonar">Duplicar</button>
@@ -701,7 +733,7 @@ function vistaMoneda(id) {
   $("#editar").onclick = () => ir("editar/" + id);
   $("#clonar").onclick = () => ir("nueva/" + id);
   $("#fichaPdf").onclick = () => fichaPdfUna(m);
-  $("#etqUna").onclick = () => { etq.marcadas = new Set([m.id]); ir("etiquetas"); };
+  $("#etqUna").onclick = () => { etq.marcadas = new Set([m.id]); ir(esBillete(m) ? "etiquetas/billetes" : "etiquetas"); };
   $("#enCatalogos").onclick = () => buscarEnCatalogos(m);
   $("#borrar").onclick = async () => {
     if (!(await confirmar(billete ? "Eliminar billete" : "Eliminar moneda", `¿Eliminar «${esc(titulo(m))}»? No se puede deshacer.`, "Eliminar", true))) return;
@@ -1092,9 +1124,28 @@ async function recortarFoto(lado) {
   aviso("Imagen recortada puesta en el " + (lado === "img_anverso" ? "anverso" : "reverso") + " (se guarda al guardar la ficha)");
   pintar();
 }
+function serieVinculada(m) {
+  // las del mismo país, serie y denominación (como la pestaña «Serie vinculada» del PC)
+  const k = (x) => [x.pais, x.periodo, x.denominacion].map(normalizar).join("|");
+  const serie = MON.filter((x) => esBillete(x) === esBillete(m) && k(x) === k(m)).sort((a, b) => (a.anio || 0) - (b.anio || 0) || a.id - b.id);
+  if (serie.length < 2) return "";
+  return `<div class="panel"><h2>Serie vinculada (${serie.length})</h2><div class="serie">${serie.map((x) => `<a class="si${x.id === m.id ? " yo" : ""}${x.tengo ? "" : " notengo"}" href="#moneda/${x.id}">
+    <span>${fotoHtml(x.img_anverso)}</span><b>${esc(x.anio ?? "—")}</b><small>${esc(x.condicion || (x.tengo ? "" : ESTADOS.filter(([e]) => x[e]).map(([, n]) => n).join(", ") || "no la tengo"))}</small></a>`).join("")}</div></div>`;
+}
 function vistaHerramientas() {
   cabecera({ titulo: "Herramientas" });
-  $("#vista").innerHTML = `<div class="panel"><h2>Tratamiento de imagen</h2>
+  $("#vista").innerHTML = `<div class="panel"><h2>Datos (sin el PC)</h2>
+    <div class="herram">
+      <button class="htool" data-dat="copia"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 6h22l6 6v30H10z"/><path d="M16 6v10h14V6M16 42V28h16v14"/></svg>
+        <b>Guardar copia de seguridad</b><small>${D.copia ? `Última: ${fechaTxt(D.copia)}` : "Todo en un .zip para Archivos / iCloud"}</small></button>
+      <button class="htool" data-dat="cargar"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M24 30V8M15 17l9-9 9 9"/><path d="M8 30v10h32V30"/></svg>
+        <b>Restaurar copia</b><small>Una copia de seguridad o la del PC</small></button>
+      <button class="htool" data-dat="ucoin"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="8" y="6" width="32" height="36" rx="3"/><path d="M16 16l8 10 8-10M16 30h16"/></svg>
+        <b>Importar desde uCoin (Excel)</b><small>Añade o reemplaza tu colección</small></button>
+      <button class="htool" data-dat="excel"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="8" y="6" width="32" height="36" rx="3"/><path d="M8 16h32M8 26h32M8 36h32M20 6v36"/></svg>
+        <b>Exportar a Excel</b><small>Toda la colección en un .xlsx</small></button>
+    </div></div>
+    <div class="panel"><h2>Tratamiento de imagen</h2>
     <div class="herram">
       <button class="htool" data-trat="moneda"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
         <circle cx="24" cy="24" r="15"/><path d="M4 12V4h8M44 12V4h-8M4 36v8h8M44 36v8h-8" stroke-dasharray="0"/></svg>
@@ -1110,7 +1161,10 @@ function vistaHerramientas() {
     <div class="herram">
       <button class="htool" data-ir="etiquetas"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
         <rect x="5" y="15" width="38" height="18" rx="1.5"/><path d="M10 21h7M19 21h12M10 27h5M17 27h18"/></svg>
-        <b>Etiquetas de monedas</b><small>PAIS, AÑO, CECA, KM# y MOTIVO · 42 × 15 mm</small></button>
+        <b>Etiquetas de monedas</b><small>Normal o profesional · 42 × 15 o para cartones 50 × 50</small></button>
+      <button class="htool" data-ir="etiquetas/billetes"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <rect x="3" y="12" width="42" height="24" rx="2"/><circle cx="24" cy="24" r="5"/><path d="M8 17h6M34 31h6"/></svg>
+        <b>Etiquetas de billetes</b><small>Largo del billete − 5 mm por lado × 15 mm · P#, valor y serie</small></button>
       <button class="htool" data-ir="separadores"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
         <path d="M9 6h17l3 5h10v32H9z"/><path d="M13 12h9"/></svg>
         <b>Separadores</b><small>Países, años o lo que escribas · 50 × 55 mm</small></button>
@@ -1128,6 +1182,8 @@ function vistaHerramientas() {
     </div></div>`;
   $("#vista").querySelectorAll("[data-trat]").forEach((b) => b.addEventListener("click", () => tratarImagenes(b.dataset.trat)));
   $("#vista").querySelectorAll(".htool[data-ir]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
+  $("#vista").querySelectorAll(".htool[data-dat]").forEach((b) => b.addEventListener("click", () => ({
+    copia: copiaSeguridad, cargar: () => $("#elegirCopia").click(), ucoin: elegirExcelUcoin, excel: () => exportarExcel(MON, "Coleccion") })[b.dataset.dat]()));
 }
 async function tratarImagenes(tipo) {
   const fotos = await elegirArchivos(true);
@@ -1246,7 +1302,7 @@ async function guardarMoneda() {
 function vistaEstadisticas() {
   const dinero = VALORES_ESTAD.find(([k]) => k === estad.valor)[2];
   cabecera({
-    titulo: "Estadísticas",
+    titulo: "Estadísticas", botones: `<button class="bcab" id="eExp">⤓ Excel</button>`,
     herramientas: `<div class="barra"><select id="eVer" style="flex:1;max-width:none">${VER_POR.map(([k, n]) =>
       `<option value="${k}" ${k === estad.verPor ? "selected" : ""}>Por ${n.toLowerCase()}</option>`).join("")}</select>
       <select id="eVal" style="flex:1;max-width:none">${VALORES_ESTAD.map(([k, n]) =>
@@ -1279,6 +1335,19 @@ function vistaEstadisticas() {
       <td class="n">${total ? ((f[campo] / total) * 100).toFixed(1).replace(".", ",") : "0"} %</td></tr>`).join("")}
     <tr class="tot"><td>TOTAL (${entero(filas.length)} grupos)</td><td class="n">${fmt(total)}</td><td class="n">100 %</td></tr></table></div>`
     : `<div class="vacio">Todavía no hay monedas.</div>`;
+  $("#eExp").onclick = async () => {
+    // como el PC: nº, estado (fichas), cantidades y valores de cada grupo
+    const ver = VER_POR.find(([k]) => k === estad.verPor)[1];
+    const q = {};
+    for (const m of MON) { const g = valorVerPor(m, estad.verPor); const c = (q[g] ||= {}); for (const [k] of ESTADOS) c[k] = (c[k] || 0) + (m[k] ? (k === "tengo" ? unidades(m) : 1) : 0); }
+    const cab = [ver, "Nº", ...ESTADOS.map(([, n]) => `${n} (fichas)`), ...ESTADOS.map(([, n]) => `${n} (cantidad)`), "Valor de venta €", "Precio de compra €", "Valor estimado €", "Valor de catálogo €"];
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const datos = filas.map((f) => [f.g, f.n, ...ESTADOS.map(([k]) => f.e[k] || 0), ...ESTADOS.map(([k]) => (q[f.g] || {})[k] || 0), r2(f.cobrado), r2(f.pagado), r2(f.valor), r2(f.catalogo)]);
+    const tot = cab.slice(1).map((_, i) => r2(datos.reduce((s, d) => s + (Number(d[i + 1]) || 0), 0)));
+    datos.push(["TOTAL", ...tot]);
+    try { await compartirArchivo(await crearXlsx("Estadísticas", cab, datos, [26]), `Estadisticas por ${normalizar(ver).replace(/[^a-z0-9]+/g, " ").trim()} ${fechaArchivo()}.xlsx`); }
+    catch (ex) { hoja("No se pudo crear la Excel", [], esc(ex.message)); }
+  };
   $("#eVer").onchange = (e) => { estad.verPor = e.target.value; vistaEstadisticas(); };
   $("#eVal").onchange = (e) => { estad.valor = e.target.value; vistaEstadisticas(); };
   $("#eOrd").querySelectorAll("button").forEach((b) => (b.onclick = () => { estad.orden = b.dataset.o; vistaEstadisticas(); }));
@@ -1294,27 +1363,39 @@ function vistaEstadisticas() {
 // ============================================================================ menú, cargar y enviar
 async function menu() {
   const oscuro = document.documentElement.classList.contains("oscuro");
+  const dias = D ? diasDesde(D.copia) : null;
   const ops = D ? [
-    { txt: "Cargar copia del PC…", sub: "Reemplaza lo que hay en este dispositivo" },
-    { txt: "Enviar copia al PC…", sub: D.enviada ? `Última vez: ${fechaTxt(D.enviada)}` : "En el PC: Archivo ▾ → Importar desde iPad/iPhone" },
-    { txt: oscuro ? "Modo claro" : "Modo oscuro" },
-    { txt: "Borrar la colección de este dispositivo", malo: true },
-  ] : [{ txt: "Cargar copia del PC…" }, { txt: oscuro ? "Modo claro" : "Modo oscuro" }];
+    ["copia", "Guardar copia de seguridad…", dias === null ? "Todo: fichas, fotos, catálogo y materiales · aún no has hecho ninguna" : `Última: ${fechaTxt(D.copia)} (hace ${dias} día${dias !== 1 ? "s" : ""})`],
+    ["cargar", "Restaurar / cargar copia…", "Una copia de seguridad o la del PC · reemplaza lo que hay aquí"],
+    ["ucoin", "Importar desde uCoin (Excel)…", "En uCoin: Mi colección → Exportar a Excel"],
+    ["excel", "Exportar toda la colección a Excel…", "Un .xlsx con todas las fichas"],
+    ["enviar", "Enviar copia al PC…", D.enviada ? `Última vez: ${fechaTxt(D.enviada)}` : "En el PC: Archivo ▾ → Importar desde iPad/iPhone"],
+    ["tema", oscuro ? "Modo claro" : "Modo oscuro"],
+    ...(Math.max(screen.width, screen.height) >= 900 ? [["vista", PC.activo ? "Vista de tableta (tarjetas)" : "Vista de ordenador (como el PC)", "En el iPad se elige sola según el ancho de la pantalla"]] : []),
+    ["borrar", "Borrar la colección de este dispositivo", "", true],
+  ] : [["cargar", "Cargar copia (del PC o de seguridad)…"], ["ucoin", "Importar desde uCoin (Excel)…"], ["tema", oscuro ? "Modo claro" : "Modo oscuro"]];
   const info = D ? `${entero(D.monedas.length)} fichas · copia del ${esc(D.origen || "PC")} del ${esc(fechaTxt(String(D.creado || "").slice(0, 10)))}
-    ${D.cambios ? "<br><b>Hay cambios sin enviar al PC.</b>" : ""}` : "";
-  let i = await hoja("Software Numismático", ops, info);
-  if (!D && i === 1) i = 2;
-  if (i === 0) $("#elegirCopia").click();
-  else if (i === 1) enviarCopia();
-  else if (i === 2) {
+    ${D.cambios ? "<br><b>Hay cambios sin guardar en una copia.</b>" : ""}` : "";
+  const i = await hoja("Software Numismático", ops.map(([, txt, sub, malo]) => ({ txt, sub, malo })), info);
+  const a = ops[i]?.[0];
+  if (a === "cargar") $("#elegirCopia").click();
+  else if (a === "copia") copiaSeguridad();
+  else if (a === "ucoin") elegirExcelUcoin();
+  else if (a === "excel") exportarExcel(MON, "Coleccion");
+  else if (a === "enviar") enviarCopia();
+  else if (a === "tema") {
     document.documentElement.classList.toggle("oscuro", !oscuro);
     localStorage.setItem("tema", !oscuro ? "oscuro" : "claro");
-  } else if (i === 3) {
+    if (PC.activo) pintar();
+  } else if (a === "borrar") {
     if (!(await confirmar("Borrar la colección", `Se borran las ${entero(D.monedas.length)} fichas y sus fotos de este dispositivo.
-      ${D.cambios ? "<br><b>Tienes cambios sin enviar al PC: se perderán.</b>" : "Tu colección del PC no cambia."}`, "Borrar", true))) return;
+      ${D.cambios ? "<br><b>Tienes cambios sin guardar en una copia: se perderán.</b>" : ""}`, "Borrar", true))) return;
     await Promise.all([BD.vaciar("kv"), BD.vaciar("img"), BD.vaciar("mini")]);
     D = null; MON = []; urls.clear();
     ir("inicio");
+  } else if (a === "vista") {
+    try { localStorage.setItem("modo_vista", PC.activo ? "tableta" : "pc"); } catch { /* */ }
+    pintar();
   }
 }
 $("#elegirCopia").addEventListener("change", async (e) => {
@@ -1326,7 +1407,7 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     progreso("Abriendo la copia…");
     const ents = await Zip.indice(f);
     const json = ents.find((x) => x.nombre === "dma.json");
-    if (!json) throw new Error("No es una copia de DMA para iPad (falta «dma.json»). En el PC usa Archivo ▾ → Exportar para iPad/iPhone.");
+    if (!json) throw new Error("No es una copia de Software Numismático (falta «dma.json»). Elige una copia de seguridad de la app o la que exporta el PC (Archivo ▾ → Exportar para iPad/iPhone).");
     const datos = JSON.parse(await (await Zip.leer(f, json)).text());
     if (datos.formato !== FORMATO) throw new Error("El archivo no es de Software Numismático.");
     const imgs = ents.filter((x) => (x.nombre.startsWith("imagenes/") || x.nombre.startsWith("catalogo_img/")
@@ -1351,7 +1432,8 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     D = { formato: FORMATO, version: datos.version || 1, origen: datos.origen || "PC", creado: datos.creado || "",
       monedas, compras: datos.compras || [], ventas: datos.ventas || [], catalogo: datos.catalogo || null,
       materiales: datos.materiales || null, compras_mat: datos.compras_material || [],
-      materiales_actualizado: datos.materiales_actualizado || null, cargada: hoy(), cambios: false, enviada: null };
+      materiales_actualizado: datos.materiales_actualizado || null, cargada: hoy(), cambios: false, enviada: null,
+      copia: datos.origen === "iPad" ? String(datos.creado || "").slice(0, 10) || null : null };
     await guardarEstado(false);
     progreso(null);
     const nCat = imgs.filter((x) => x.nombre.startsWith("catalogo_img/") || x.nombre.startsWith("materiales_img/")).length;

@@ -301,8 +301,8 @@ async function vistaCatalogo(id, pagina) {
   const zona = $("#cvZona"), cont = $("#cvPags");
   const ajustarAlto = () => {   // el visor ocupa hasta la barra de abajo
     const cuerpo = $(".cvcuerpo"); if (!cuerpo) return;
-    const pie = $("#pie").getBoundingClientRect();
-    cuerpo.style.height = Math.max(240, (pie.height ? pie.top : innerHeight) - cuerpo.getBoundingClientRect().top - 6) + "px";
+    const pie = (document.body.classList.contains("pc") ? $("#estadoPC") : $("#pie")).getBoundingClientRect();
+    cuerpo.style.height = Math.max(240, (pie.height ? pie.top : innerHeight) - cuerpo.getBoundingClientRect().top - 6 - (document.body.classList.contains("pc") ? 10 : 0)) + "px";
   };
   ajustarAlto();
   const anchoUtil = () => Math.max(200, zona.clientWidth - 24);
