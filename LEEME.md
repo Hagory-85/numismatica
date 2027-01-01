@@ -174,6 +174,14 @@ banderas), **tabla con columnas** en el centro (toca un título para ordenar, ar
 - Se pone sola cuando la pantalla es ancha (iPad en horizontal, y en vertical los iPad grandes). En el iPhone sigue
   el diseño de tarjetas. Para cambiar a mano: menú **Archivo ▾ → Vista de tableta / Vista de ordenador**.
 
+## Desplegables al crear o editar monedas y billetes
+País, serie/período, ceca, moneda, valor, composición, canto, tema, ubicación… tienen un desplegable propio (toca el campo o la flecha ▾) que funciona bien en el iPhone y el iPad. Al escribir se filtra la lista (sin importar acentos); el país sale con su bandera.
+- Países: los del catálogo de uCoin si vino en la copia del PC; si no, una lista completa de países en español (incluidos los históricos: URSS, Yugoslavia, Imperio otomano…).
+- Series/períodos y cecas: las del catálogo para el país elegido y las que ya tienes en tu colección. Sin catálogo, se ofrecen las de tu colección y una lista de cecas habituales.
+- Siempre puedes escribir un valor nuevo.
+
+Los billetes se ven con fotos rectangulares en todas partes (ficha, edición, tabla, serie vinculada).
+
 ## Otras novedades
 
 - **Banderas** junto al país en las listas, la ficha, la edición, Inicio y las fichas del seguro.

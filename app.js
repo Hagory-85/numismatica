@@ -717,7 +717,7 @@ function vistaMoneda(id) {
   const q = encodeURIComponent([m.pais, m.denominacion, m.anio, m.asunto].filter((x) => !vacio(x)).join(" "));
   cabecera({ titulo: esc(titulo(m)), atras: true, botones: `<button class="bcab pri" id="editar">Editar</button>` });
   $("#vista").innerHTML = `
-    ${m.img_anverso || m.img_reverso ? `<div class="grandes"><figure>${fotoHtml(m.img_anverso, "", true)}<figcaption>ANVERSO</figcaption></figure>
+    ${m.img_anverso || m.img_reverso ? `<div class="grandes${esBillete(m) ? " bil" : ""}"><figure>${fotoHtml(m.img_anverso, "", true)}<figcaption>ANVERSO</figcaption></figure>
       <figure>${fotoHtml(m.img_reverso, "", true)}<figcaption>REVERSO</figcaption></figure></div>` : ""}
     <div class="titulo"><h2>${esc(titulo(m))}</h2><p>${banderaHtml(m.pais)}${esc([m.pais, m.anio].filter((x) => !vacio(x)).join(" · "))}</p>
       <div class="chips" style="margin-top:8px">${ESTADOS.filter(([k]) => m[k]).map(([k, , c]) => `<span class="chip ${k}">${c}</span>`).join("")}</div></div>
@@ -788,6 +788,13 @@ function sugerencias(clave, pais, form) {
   ((billete && LISTAS_BILLETE[clave]) || LISTAS_FIJAS[clave] || []).forEach(add);
   const cat = D.catalogo;
   if (cat && clave === "pais") (cat.paises || []).map((p) => p.nombre).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+  if (clave === "pais") {                              // los de tu colección y, si no está el catálogo, todos los países
+    const usados = [...new Set(D.monedas.map((m) => m.pais).filter(Boolean))];
+    if (!cat || !(cat.paises || []).length) {
+      const todos = [...new Set([...usados, ...(typeof PAISES_BASE !== "undefined" ? PAISES_BASE : [])])];
+      todos.sort((a, b) => normalizar(a).localeCompare(normalizar(b), "es")).forEach(add);
+    } else usados.forEach(add);
+  }
   if (cat && pais && (clave === "periodo" || clave === "ceca")) {
     const cods = new Set((cat.paises || []).filter((p) => normalizar(p.nombre) === normalizar(pais)).map((p) => p.codigo));
     const lista = clave === "periodo" ? (cat.periodos || []).filter((p) => cods.has(p.pais)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
@@ -798,8 +805,96 @@ function sugerencias(clave, pais, form) {
     const usados = new Set();
     for (const m of D.monedas) if (!vacio(m[clave]) && esBillete(m) === billete && (!pais || (clave !== "periodo" && clave !== "ceca") || m.pais === pais)) usados.add(String(m[clave]));
     [...usados].sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+    // periodo o ceca sin nada para ese país: los que tengas de cualquier país
+    if (!out.length && pais && (clave === "periodo" || clave === "ceca")) {
+      const todos = new Set(D.monedas.filter((m) => esBillete(m) === billete && !vacio(m[clave])).map((m) => String(m[clave])));
+      [...todos].sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+    }
+    if (clave === "ceca" && !billete && !(cat?.cecas || []).length && typeof CECAS_BASE !== "undefined") CECAS_BASE.forEach(add);
   }
   return out;
+}
+// ---------------------------------------------------------------------------- desplegables con lista (como los del PC)
+let combo = null;
+function activarDesplegables(form) {
+  form.querySelectorAll("input[list]").forEach((inp) => {
+    inp.removeAttribute("list");
+    inp.nextElementSibling?.tagName === "DATALIST" && inp.nextElementSibling.remove();
+    const caja = document.createElement("div");
+    caja.className = "combo";
+    inp.parentNode.insertBefore(caja, inp);
+    caja.appendChild(inp);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "combo-b"; b.textContent = "▾"; b.setAttribute("aria-label", "Ver la lista");
+    caja.appendChild(b);
+    inp.addEventListener("focus", () => abrirCombo(inp, form, false));
+    inp.addEventListener("input", () => abrirCombo(inp, form, true));
+    inp.addEventListener("blur", () => setTimeout(() => { if (combo?.inp === inp && !combo.tocando) cerrarCombo(); }, 180));
+    inp.addEventListener("keydown", (e) => {
+      if (!combo || combo.inp !== inp) return;
+      const bs = [...combo.lista.querySelectorAll("button")];
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        combo.sel = Math.max(0, Math.min(bs.length - 1, combo.sel + (e.key === "ArrowDown" ? 1 : -1)));
+        bs.forEach((x, i) => x.classList.toggle("si", i === combo.sel)); bs[combo.sel]?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && combo.sel >= 0) { e.preventDefault(); elegirCombo(combo.valores[combo.sel]); }
+      else if (e.key === "Escape") cerrarCombo();
+    });
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (combo?.inp === inp) { cerrarCombo(); return; }
+      inp.focus({ preventScroll: true });
+      abrirCombo(inp, form, false);
+    });
+  });
+}
+function abrirCombo(inp, form, filtrar) {
+  const todas = sugerencias(inp.name, form.elements.pais?.value, form);
+  const q = normalizar(inp.value).trim();
+  let vals = todas;
+  if (filtrar && q) {
+    vals = todas.filter((v) => normalizar(v).includes(q));
+    vals.sort((a, b) => (normalizar(a).startsWith(q) ? 0 : 1) - (normalizar(b).startsWith(q) ? 0 : 1));
+  }
+  if (filtrar && (!vals.length || (vals.length === 1 && normalizar(vals[0]) === q))) { if (combo?.inp === inp) cerrarCombo(); return; }
+  if (!vals.length && !todas.length && !filtrar && combo?.inp !== inp && document.activeElement !== inp) return;
+  if (combo && combo.inp !== inp) cerrarCombo();
+  if (!combo) {
+    const lista = document.createElement("div");
+    lista.className = "combo-l";
+    inp.parentNode.appendChild(lista);
+    inp.parentNode.classList.add("abierto");
+    combo = { inp, form, lista, sel: -1, valores: [], tocando: false };
+    lista.addEventListener("pointerdown", () => { combo.tocando = true; });
+    lista.addEventListener("click", (e) => {
+      const x = e.target.closest("button[data-i]");
+      if (x) elegirCombo(combo.valores[Number(x.dataset.i)]);
+      else if (combo) { combo.tocando = false; combo.inp.focus({ preventScroll: true }); }
+    });
+  }
+  combo.valores = vals.slice(0, 300); combo.sel = -1;
+  const conBandera = inp.name === "pais";
+  combo.lista.innerHTML = combo.valores.map((v, i) => `<button type="button" data-i="${i}">${conBandera ? banderaHtml(v) : ""}${esc(v)}</button>`).join("")
+    + (!vals.length ? `<small>Aún no hay valores para elegir: escribe uno nuevo${inp.name === "periodo" || inp.name === "ceca" ? " (la lista completa llega con el catálogo de uCoin al cargar la copia del PC)" : ""}.</small>` : "")
+    + (vals.length > combo.valores.length ? `<small>…y ${entero(vals.length - combo.valores.length)} más: escribe para filtrar</small>` : "");
+  // si no cabe hacia abajo, se abre hacia arriba
+  const r = inp.getBoundingClientRect(), abajo = (window.visualViewport?.height || innerHeight) - r.bottom;
+  combo.lista.classList.toggle("arriba", abajo < 220 && r.top > abajo);
+}
+function elegirCombo(v) {
+  if (!combo) return;
+  const inp = combo.inp;
+  inp.value = v;
+  cerrarCombo();
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+  inp.dispatchEvent(new Event("change", { bubbles: true }));
+  cerrarCombo();
+}
+function cerrarCombo() {
+  if (!combo) return;
+  combo.lista.remove();
+  combo.inp.parentNode?.classList.remove("abierto");
+  combo = null;
 }
 function etiquetaCampo(k) {
   return (editando && editando.clase === "billete" && ETQ_BILLETE[k]) || ETQ_UBIC[k] || ETQ[k];
@@ -858,7 +953,7 @@ function vistaEditar(id, clonDe = null) {
       <input data-k="persona" value="${esc(f.persona || "")}"><button data-quitar="${i}" aria-label="Quitar">×</button></div>`).join("")}
     <button class="anadir" data-anadir="${t}">+ Añadir ${t === "compras" ? "compra" : "venta"}</button></div></div>`;
   $("#vista").innerHTML = `<form class="form" id="form" onsubmit="return false">
-    <div class="panel"><h2>Fotos</h2><div class="fotoform">${["img_anverso", "img_reverso"].map((k) => `<figure>
+    <div class="panel"><h2>Fotos</h2><div class="fotoform${E.clase === "billete" ? " bil" : ""}">${["img_anverso", "img_reverso"].map((k) => `<figure>
       ${E.fotos[k] ? `<img data-img="${esc(E.fotos[k])}" data-grande="0" alt="">` : `<div class="hueco">sin foto</div>`}
       <figcaption style="font-size:12px;color:var(--texto2);margin-top:6px">${k === "img_anverso" ? "ANVERSO" : "REVERSO"}</figcaption>
       <div class="bots"><button type="button" data-foto="${k}">${E.fotos[k] ? "Cambiar" : "Foto"}</button>
@@ -897,12 +992,8 @@ function vistaEditar(id, clonDe = null) {
       });
     });
   };
-  // sugerencias de los desplegables (se rellenan al tocar el campo)
-  form.querySelectorAll("input[list]").forEach((inp) => inp.addEventListener("focus", () => {
-    const pais = form.elements.pais?.value;
-    const dl = $("#" + inp.getAttribute("list"));
-    dl.innerHTML = sugerencias(inp.name, pais, form).map((v) => `<option value="${esc(v)}">`).join("");
-  }));
+  // desplegables (país, periodo, ceca, moneda, composición…): lista propia, que en el iPhone sí se ve como lista
+  activarDesplegables(form);
   form.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -1129,7 +1220,7 @@ function serieVinculada(m) {
   const k = (x) => [x.pais, x.periodo, x.denominacion].map(normalizar).join("|");
   const serie = MON.filter((x) => esBillete(x) === esBillete(m) && k(x) === k(m)).sort((a, b) => (a.anio || 0) - (b.anio || 0) || a.id - b.id);
   if (serie.length < 2) return "";
-  return `<div class="panel"><h2>Serie vinculada (${serie.length})</h2><div class="serie">${serie.map((x) => `<a class="si${x.id === m.id ? " yo" : ""}${x.tengo ? "" : " notengo"}" href="#moneda/${x.id}">
+  return `<div class="panel"><h2>Serie vinculada (${serie.length})</h2><div class="serie${esBillete(m) ? " bil" : ""}">${serie.map((x) => `<a class="si${x.id === m.id ? " yo" : ""}${x.tengo ? "" : " notengo"}" href="#moneda/${x.id}">
     <span>${fotoHtml(x.img_anverso)}</span><b>${esc(x.anio ?? "—")}</b><small>${esc(x.condicion || (x.tengo ? "" : ESTADOS.filter(([e]) => x[e]).map(([, n]) => n).join(", ") || "no la tengo"))}</small></a>`).join("")}</div></div>`;
 }
 function vistaHerramientas() {

@@ -429,6 +429,32 @@ body.pc .aviso{bottom:calc(env(safe-area-inset-bottom) + 40px)}
 .serie a{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px;padding:8px;border-radius:10px;background:var(--hueco);color:var(--texto);text-decoration:none}
 .serie a.yo{outline:2px solid var(--az);background:var(--az3)}.serie a.notengo{opacity:.55}
 .serie a .foto{width:54px;height:54px}.serie a b{font-size:15px}.serie a small{font-size:11px;color:var(--texto2)}
+
+/* billetes: fotos rectangulares (no en círculo como las monedas) */
+.grandes.bil figure{flex:0 1 300px}
+.grandes.bil img,.grandes.bil .hueco{max-width:300px;aspect-ratio:2/1;border-radius:8px;object-fit:contain;background:var(--hueco)}
+.fotoform.bil figure{width:150px}
+.fotoform.bil img,.fotoform.bil .hueco{width:150px;height:78px;border-radius:8px;object-fit:contain}
+.serie.bil a .foto{width:76px;height:40px;border-radius:5px;object-fit:contain}
+.mon.bil .foto,.mon.bil .hueco{border-radius:5px}
+tr.bil .pcf,.pcgi.bil .pcf,.pcserie.bil .pcf{border-radius:4px;object-fit:contain;width:calc(var(--pctam,52px) * 1.35)}
+.pcserie.bil .pcsi .pcf{width:66px;height:36px}
+.pcgi.bil .pcf{width:calc(var(--pctam,52px) * 2.2)}
+
+/* desplegables táctiles (país, periodo, ceca…) */
+.combo{position:relative;display:flex;min-width:0}
+.combo input{flex:1;padding-right:40px!important}
+.combo-b{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:36px;height:34px;border:0;background:none;
+  color:var(--texto2);font-size:16px;cursor:pointer}
+.combo-l{position:absolute;left:0;right:0;top:calc(100% + 3px);z-index:60;max-height:260px;overflow:auto;-webkit-overflow-scrolling:touch;
+  background:var(--panel);border:1px solid var(--borde);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.combo-l.arriba{top:auto;bottom:calc(100% + 3px)}
+.combo-l button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--borde);
+  background:none;color:var(--texto);font-size:15px;cursor:pointer}
+.combo-l button:last-child{border-bottom:0}
+.combo-l button.si,.combo-l button:hover{background:var(--hueco)}
+.combo-l small{display:block;padding:8px 12px;color:var(--texto2);font-size:12px}
+.combo.abierto{z-index:61}
 </style>
 </head>
 <body>
@@ -463,6 +489,7 @@ body.pc .aviso{bottom:calc(env(safe-area-inset-bottom) + 40px)}
 <script src="etiquetas.js"></script>
 <script src="seguro.js"></script>
 <script src="catalogos.js"></script>
+<script src="paises.js"></script>
 <script src="datos.js"></script>
 <script src="iconos_pc.js"></script>
 <script src="escritorio.js"></script>

@@ -395,7 +395,7 @@ const pcChips = (m) => `<span class="pcest">${ESTADOS.map(([k, , c]) => `<i clas
 function filaPC(m, cols, tam) {
   const sel = PC.sel[seccion] === m.id;
   const fotos = tam ? `<td class="pcimg"><span>${fotoHtml(m.img_anverso, "pcf")}${fotoHtml(m.img_reverso, "pcf")}</span>${pcChips(m)}</td>` : `<td class="pcimg sinimg">${pcChips(m)}</td>`;
-  return `<tr data-id="${m.id}" class="${sel ? "sel" : ""}${m.tengo ? "" : " notengo"}">${fotos}${cols.map(([k, , , a]) => `<td class="${a === "e" ? "n" : ""}"><div>${celdaPC(m, k)}</div></td>`).join("")}</tr>`;
+  return `<tr data-id="${m.id}" class="${sel ? "sel" : ""}${m.tengo ? "" : " notengo"}${esBillete(m) ? " bil" : ""}">${fotos}${cols.map(([k, , , a]) => `<td class="${a === "e" ? "n" : ""}"><div>${celdaPC(m, k)}</div></td>`).join("")}</tr>`;
 }
 function pintarListaPC(reiniciar) {
   const clase = seccion, f = PC.f[clase], bil = clase === "billete";
@@ -439,7 +439,7 @@ function pintarListaPC(reiniciar) {
     v.querySelector(".rejilla").insertAdjacentHTML("beforeend", tanda.map((m) => tarjetaFicha(m).replace('class="mon ficha', `class="mon ficha${PC.sel[clase] === m.id ? " sel" : ""}`)).join(""));
   } else {
     const t = Math.max(70, tam * 1.6);
-    v.querySelector(".pcgaleria").insertAdjacentHTML("beforeend", tanda.map((m) => `<button class="pcgi${PC.sel[clase] === m.id ? " sel" : ""}" data-id="${m.id}" style="--g:${t}px">
+    v.querySelector(".pcgaleria").insertAdjacentHTML("beforeend", tanda.map((m) => `<button class="pcgi${PC.sel[clase] === m.id ? " sel" : ""}${esBillete(m) ? " bil" : ""}" data-id="${m.id}" style="--g:${t}px">
       <span class="pcgf">${fotoHtml(m.img_anverso, "pcf")}${fotoHtml(m.img_reverso, "pcf")}</span><b>${banderaHtml(m.pais)}${esc(m.pais || "")}</b><small>${esc([m.denominacion, m.anio].filter((x) => !vacio(x)).join(" · "))}</small></button>`).join(""));
   }
   activarFotos(v);
@@ -559,7 +559,7 @@ function pintarInfPC() {
     const serie = MON.filter((x) => esBillete(x) === bil && ks(x) === k).sort((a, b) => (a.anio || 0) - (b.anio || 0) || a.id - b.id);
     const filas = bil ? [["nombre", "Nombre:"], ["denominacion", "Valor facial:"], ["moneda", "Moneda:"], ["catalogo1", "Nº Pick (P#):"], ["catalogo2", "Otro catálogo:"]]
       : [["nombre", "Nombre:"], ["denominacion", "Denominación:"], ["moneda", "Moneda:"], ["catalogo1", "Nº World Coins:"], ["catalogo2", "Nº de catálogo:"]];
-    c = `<div class="pcserie"><div class="pcserl">${serie.map((x) => `<button class="pcsi${x.id === m.id ? " si" : ""}${x.tengo ? "" : " notengo"}" data-sid="${x.id}">
+    c = `<div class="pcserie${bil ? " bil" : ""}"><div class="pcserl">${serie.map((x) => `<button class="pcsi${x.id === m.id ? " si" : ""}${x.tengo ? "" : " notengo"}" data-sid="${x.id}">
         <span>${fotoHtml(x.img_anverso, "pcf")}${fotoHtml(x.img_reverso, "pcf")}</span><b>${esc(x.anio ?? "—")}</b><small>${esc(x.condicion || (x.tengo ? "" : "no la tengo"))}</small></button>`).join("")}</div>
       <div class="pcserd"><button class="pcbot" id="pcIrSerie">⇧ Ir ${bil ? "al billete" : "a la moneda"}</button>
         ${filas.map(([k, n]) => `<div class="pcprop"><span>${n}</span><b>${esc(k === "nombre" ? titulo(m) : m[k] ?? "")}</b></div>`).join("")}</div></div>`;
