@@ -1,4 +1,4 @@
-# Software Numismático para iPad y iPhone
+# Gestor Numismático para iPad y iPhone
 
 App web que se instala en la pantalla de inicio desde Safari y funciona sin conexión. Trabaja con la
 **Copia DMA** del programa del PC. Tus datos se quedan en el iPad/iPhone; en internet solo está el programa.
@@ -131,7 +131,7 @@ En **Herramientas**:
 - **Etiquetas de billetes** (Herramientas → Etiquetas de billetes): tan largas como el billete menos 5 mm por cada
   lado (su «Ancho» en la ficha) y 15 mm de alto, como las de las cápsulas Quadrum. PAIS y VALOR · AÑO, P#, CAT. y
   SERIE · MOTIVO (o EMISOR). Normales o profesionales, en color o blanco y negro.
-  - **Tipo de etiqueta: Normal o Profesional** (tipo cápsula, con JDM / Software Numismático, KM#, año y moneda, y un
+  - **Tipo de etiqueta: Normal o Profesional** (tipo cápsula, con JDM / Gestor Numismático, KM#, año y moneda, y un
     **QR que abre la moneda en uCoin** si tiene «Ficha en uCoin»). La profesional se imprime **en color o en blanco y
     negro**; la bandera sale siempre en color.
 - **Separadores** (50 × 55 mm): escribe un texto por línea o usa «Añadir país», «Añadir año», «Años del… al…»,

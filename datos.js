@@ -225,7 +225,7 @@ async function copiaSeguridad() {
     }
     const zip = await Zip.crear(archivos, (j, t) => progreso(`Empaquetando… ${j} de ${t}`));
     progreso(null);
-    const ok = await compartirArchivo(new Blob([zip], { type: "application/zip" }), `Copia Software Numismatico ${fechaArchivo()}.zip`, "application/zip");
+    const ok = await compartirArchivo(new Blob([zip], { type: "application/zip" }), `Copia Gestor Numismatico ${fechaArchivo()}.zip`, "application/zip");
     if (ok) { D.copia = hoy(); D.cambios = false; await guardarEstado(false); aviso("Copia de seguridad lista: guárdala en Archivos / iCloud Drive", 4000); pintar(); }
   } catch (ex) { progreso(null); hoja("No se pudo hacer la copia", [], esc(ex.message)); }
 }

@@ -1,4 +1,4 @@
-// Tratamiento de imagen para Software Numismático (iPad / iPhone).
+// Tratamiento de imagen para Gestor Numismático (iPad / iPhone).
 // · Moneda: la encuentra en la foto y la recorta en círculo (fuera, transparente —PNG— o blanco —JPG—).
 // · Billete: lo encuentra, lo endereza si está torcido y lo recorta en rectángulo.
 // Es la misma herramienta que la del PC (Herramientas → Tratamiento imagen moneda / billete).

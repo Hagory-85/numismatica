@@ -1,4 +1,4 @@
-/* Software Numismático para iPad y iPhone.
+/* Gestor Numismático para iPad y iPhone.
    Trabaja con la «Copia DMA» del programa de PC (un .zip con dma.json y la carpeta imagenes/):
    · «Cargar copia del PC»: el PC la crea con Archivo ▾ → Exportar para iPad/iPhone.
    · «Enviar copia al PC»: la app crea otra igual y el PC la carga con Archivo ▾ → Importar desde iPad/iPhone.
@@ -368,12 +368,16 @@ function progreso(txt) {
   if (!p) { p = document.createElement("div"); p.className = "progreso"; p.innerHTML = "<div></div>"; document.body.appendChild(p); }
   p.firstChild.textContent = txt;
 }
+const TITULO_APP = `<img class="logo" src="icono-180.png" alt="">Gestor Numismático`;
 function cabecera({ titulo: t, atras = false, botones = "", herramientas = "" }) {
   $("#titulo").innerHTML = t;
   $("#atras").classList.toggle("oculto", !atras);
   $("#botonesCab").innerHTML = botones;
   $("#herramientas").innerHTML = herramientas;
 }
+const MESES_LARGO = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const tarjetaCifra = (color, titulo, valor, sub) =>
+  `<div class="cifra c-${color}"><span>${esc(titulo)}</span><b>${valor}</b><small>${esc(sub)}</small></div>`;
 function marcarPie(r) {
   document.querySelectorAll("nav.pie button").forEach((b) => b.classList.toggle("si", b.dataset.ir === r));
 }
@@ -415,7 +419,7 @@ async function pintar() {
 
 // ============================================================================ portada
 function portada() {
-  cabecera({ titulo: "Software Numismático" });
+  cabecera({ titulo: TITULO_APP });
   $("#vista").innerHTML = `<div class="portada">
     <img src="icono-192.png" alt="">
     <h2>Tu colección en el iPad y el iPhone</h2>
@@ -437,7 +441,7 @@ function portada() {
 
 // ============================================================================ inicio
 function vistaInicio() {
-  cabecera({ titulo: `Software Numismático` });
+  cabecera({ titulo: TITULO_APP });
   const tengo = MON.filter((m) => m.tengo);
   const uds = MON.reduce((s, m) => s + unidades(m), 0);
   const valor = MON.reduce((s, m) => s + (valorUnitario(m) || 0) * unidades(m), 0);
@@ -446,6 +450,9 @@ function vistaInicio() {
   const paises = new Set(tengo.filter((m) => m.pais).map((m) => m.pais));
   const distintas = new Set(tengo.map(claveTipo)).size;
   const anios = tengo.map((m) => m.anio).filter(Boolean);
+  const nMon = MON.filter((m) => !esBillete(m)).length;
+  const uMon = MON.filter((m) => !esBillete(m)).reduce((x, m) => x + unidades(m), 0);
+  const uBil = MON.filter(esBillete).reduce((x, m) => x + unidades(m), 0);
   const porPais = {};
   for (const m of tengo) {
     const p = (porPais[m.pais || "(sin país)"] ||= { f: 0, u: 0, v: 0 });
@@ -465,16 +472,16 @@ function vistaInicio() {
     Guárdala en Archivos / iCloud Drive: si el dispositivo se estropea o se borra la app, la recuperas con «Restaurar».
     <button class="boton pri" id="enviarYa" style="margin-left:8px">Guardar copia de seguridad</button></div></div>` : "";
   $("#vista").innerHTML = `${aviso_}
+  <h2 class="saludo">Hola · ${MESES_LARGO[new Date().getMonth()]} ${new Date().getFullYear()}</h2>
   <div class="cifras">
-    <div class="cifra"><span>Fichas</span><b>${entero(MON.length)}</b></div>
-    <div class="cifra"><span>Monedas que tengo</span><b>${entero(MON.filter((m) => !esBillete(m)).reduce((x, m) => x + unidades(m), 0))}</b></div>
-    <div class="cifra"><span>Billetes que tengo</span><b>${entero(MON.filter(esBillete).reduce((x, m) => x + unidades(m), 0))}</b></div>
-    <div class="cifra"><span>Distintas</span><b>${entero(distintas)}</b></div>
-    <div class="cifra"><span>Países</span><b>${entero(paises.size)}</b></div>
-    <div class="cifra dinero"><span>Valor estimado</span><b>${euros(valor)}</b></div>
-    <div class="cifra dinero"><span>Pagado</span><b>${euros(pagado)}</b></div>
-    <div class="cifra dinero"><span>Vendido</span><b>${euros(cobrado)}</b></div>
-    <div class="cifra"><span>Años</span><b>${anios.length ? `${Math.min(...anios)}–${Math.max(...anios)}` : "—"}</b></div>
+    ${tarjetaCifra("naranja", "Fichas", entero(MON.length), `${entero(nMon)} monedas · ${entero(MON.length - nMon)} billetes`)}
+    ${tarjetaCifra("verde", "Valor estimado", euros(valor), valor && pagado ? `${valor >= pagado ? "+" : ""}${euros(valor - pagado)} de ganancia` : "según las fichas")}
+    ${tarjetaCifra("azul", "Monedas que tengo", entero(uMon), "unidades")}
+    ${tarjetaCifra("azul", "Billetes que tengo", entero(uBil), "unidades")}
+    ${tarjetaCifra("morado", "Distintas", entero(distintas), "tipos diferentes")}
+    ${tarjetaCifra("turquesa", "Países", entero(paises.size), anios.length ? `de ${Math.min(...anios)} a ${Math.max(...anios)}` : "sin años")}
+    ${tarjetaCifra("rojo", "Pagado", euros(pagado), "lo que te ha costado")}
+    ${tarjetaCifra("gris", "Vendido", euros(cobrado), "cobrado por ventas")}
   </div>
   <div class="panel"><h2>Estado</h2><div class="enlaces">${est.map(([k, n, c]) =>
     `<a href="#coleccion" data-estado="${k}">${n}: <b>${entero(c)}</b></a>`).join("")}</div></div>
@@ -1467,7 +1474,7 @@ async function menu() {
   ] : [["cargar", "Cargar copia (del PC o de seguridad)…"], ["ucoin", "Importar desde uCoin (Excel)…"], ["tema", oscuro ? "Modo claro" : "Modo oscuro"]];
   const info = D ? `${entero(D.monedas.length)} fichas · copia del ${esc(D.origen || "PC")} del ${esc(fechaTxt(String(D.creado || "").slice(0, 10)))}
     ${D.cambios ? "<br><b>Hay cambios sin guardar en una copia.</b>" : ""}` : "";
-  const i = await hoja("Software Numismático", ops.map(([, txt, sub, malo]) => ({ txt, sub, malo })), info);
+  const i = await hoja("Gestor Numismático", ops.map(([, txt, sub, malo]) => ({ txt, sub, malo })), info);
   const a = ops[i]?.[0];
   if (a === "cargar") $("#elegirCopia").click();
   else if (a === "copia") copiaSeguridad();
@@ -1498,9 +1505,9 @@ $("#elegirCopia").addEventListener("change", async (e) => {
     progreso("Abriendo la copia…");
     const ents = await Zip.indice(f);
     const json = ents.find((x) => x.nombre === "dma.json");
-    if (!json) throw new Error("No es una copia de Software Numismático (falta «dma.json»). Elige una copia de seguridad de la app o la que exporta el PC (Archivo ▾ → Exportar para iPad/iPhone).");
+    if (!json) throw new Error("No es una copia de Gestor Numismático (falta «dma.json»). Elige una copia de seguridad de la app o la que exporta el PC (Archivo ▾ → Exportar para iPad/iPhone).");
     const datos = JSON.parse(await (await Zip.leer(f, json)).text());
-    if (datos.formato !== FORMATO) throw new Error("El archivo no es de Software Numismático.");
+    if (datos.formato !== FORMATO) throw new Error("El archivo no es de Gestor Numismático.");
     const imgs = ents.filter((x) => (x.nombre.startsWith("imagenes/") || x.nombre.startsWith("catalogo_img/")
       || x.nombre.startsWith("materiales_img/")) && !x.nombre.endsWith("/"));
     await Promise.all([BD.vaciar("img"), BD.vaciar("mini")]);

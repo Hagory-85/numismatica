@@ -158,7 +158,7 @@ function pintarCintaPC() {
       <button class="ctab${PC.pestana === "modulo" ? " si" : ""}" data-tab="modulo">${["coleccion", "billetes"].includes(mod) ? nombreMod : nombreMod}</button>
       <button class="ctab${PC.pestana === "datos" ? " si" : ""}" data-tab="datos">Datos</button>
       <button class="ctab${PC.pestana === "herramientas" ? " si" : ""}" data-tab="herramientas">Herramientas</button>
-      <span class="cmarca">Software Numismático</span></div>
+      <span class="cmarca">Gestor Numismático</span></div>
     <div class="ccuerpo"><div class="cgrupos">${grupos}</div>
       <div class="cvalor"><small>VALOR DE LA COLECCIÓN</small><b>${euros(valor)}</b>
       <span>${entero(tengo.length)} ${tengo.length === 1 ? "pieza" : "piezas"} · ${entero(paises)} ${paises === 1 ? "país" : "países"} · pagado ${euros(pagado)}</span></div></div>`;
@@ -277,7 +277,7 @@ function pintarIzqPC(esLista) {
   const mods = `<div class="pcmods">${PC_MODULOS.filter(([k]) => k !== "herramientas" || true).map(([k, n, ic]) =>
     `<button class="${PC.modulo === k || (k === "herramientas" && PC.pestana === "herramientas" && !["coleccion", "billetes"].includes(PC.modulo)) ? "si" : ""}" data-mod="${k}">${pcIcono(ic, 26)}<span>${n}</span></button>`).join("")}</div>`;
   if (!esLista) {
-    $("#izqPC").innerHTML = `<div class="pcpanel pcfill"><div class="pccab">Software Numismático</div>
+    $("#izqPC").innerHTML = `<div class="pcpanel pcfill"><div class="pccab">Gestor Numismático</div>
       <div class="pcnota">${D ? `Copia del ${esc(D.origen || "PC")} del ${esc(fechaTxt(String(D.creado || "").slice(0, 10)))}<br>${entero(D.monedas.length)} fichas` : ""}
       ${D?.cambios ? "<br><b>Hay cambios sin enviar al PC</b>" : ""}</div></div>${mods}`;
   } else {

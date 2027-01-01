@@ -106,7 +106,7 @@ function htmlEtiqueta(m, op) {
     color:${fondo ? colorTexto(fondo) : "#111"};${op.borde ? "border:0.15mm solid #9a9a9a;" : ""}">${lineas.join("<br>")}</div>`;
 }
 // ---------------------------------------------------------------------------- etiqueta profesional (tipo cápsula)
-const MARCA = "JDM", MARCA_SUB = "Software Numismático";
+const MARCA = "JDM", MARCA_SUB = "Gestor Numismático";
 // posiciones (mm, diseñadas a 42 × 15) y letra (pt), como en el PC
 const PRO = { pais: [1.6, 1.0, 27, 6.4], l2: [1.6, 3.6, 27, 5.2], per: [1.6, 5.8, 27, 4.6], mot: [1.6, 7.7, 27, 4.4],
   ind: [1.6, 11.6, 27, 4.6], marca: [29.0, 0.8, 12, 6.8], sub: [28.6, 3.3, 12.8, 2.3], km: [28.6, 4.3, 12.8, 4.8] };
