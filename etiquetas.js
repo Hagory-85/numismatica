@@ -482,6 +482,7 @@ function paisesParaSep() {
   const add = (p) => { const k = normalizar(p); if (p && !vistos.has(k)) { vistos.add(k); out.push(p); } };
   D.monedas.map((m) => m.pais).filter(Boolean).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
   ((D.catalogo || {}).paises || []).map((p) => p.nombre).sort((a, b) => normalizar(a).localeCompare(normalizar(b))).forEach(add);
+  if (!((D.catalogo || {}).paises || []).length && typeof PAISES_BASE !== "undefined") PAISES_BASE.forEach(add);
   return out;
 }
 function vistaSeparadores() {
@@ -491,7 +492,7 @@ function vistaSeparadores() {
     <div><div class="panel"><h2>Texto de cada separador (uno por línea)</h2>
       <p class="nota" style="margin:10px 14px 0">Mezcla en la misma hoja países, años o cualquier texto. Los botones añaden sin borrar.</p>
       <textarea id="spTextos" rows="9">${esc(op.textos)}</textarea>
-      <div class="sprow"><input id="spPais" list="spPaises" placeholder="País" autocomplete="off"><datalist id="spPaises">${paisesParaSep().map((p) => `<option value="${esc(p)}">`).join("")}</datalist>
+      <div class="sprow"><input id="spPais" name="pais" list="spPaises" placeholder="País" autocomplete="off"><datalist id="spPaises"></datalist>
         <button id="spAddPais">Añadir país</button></div>
       <div class="sprow"><input id="spAnio" inputmode="numeric" value="${an}" style="max-width:90px"><button id="spAddAnio">Añadir año</button>
         <label><input type="checkbox" id="spGuiones" ${op.guiones ? "checked" : ""}> con guiones (-2008-)</label></div>
@@ -521,6 +522,7 @@ function vistaSeparadores() {
   };
   const anioTxt = (a) => (opSep.guiones ? `-${a}-` : String(a));
   $("#spTextos").addEventListener("input", (e) => { opSep.textos = e.target.value; guardar(); dibujar(); });
+  { const inp = $("#spPais"); inp._fuente = () => paisesParaSep(); activarDesplegables(inp.parentNode); }
   $("#spAddPais").onclick = () => { const p = $("#spPais").value.trim(); if (p) { ponerTextos([p]); $("#spPais").value = ""; } };
   $("#spPais").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#spAddPais").click(); });
   $("#spAddAnio").onclick = () => { const a = aEntero($("#spAnio").value); if (a) ponerTextos([anioTxt(a)]); };

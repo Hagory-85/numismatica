@@ -856,7 +856,8 @@ function activarDesplegables(form) {
   });
 }
 function abrirCombo(inp, form, filtrar) {
-  const todas = sugerencias(inp.name, form.elements.pais?.value, form);
+  if (inp._fuente === undefined && !form.elements) return;
+  const todas = inp._fuente ? inp._fuente() : sugerencias(inp.name, form.elements?.pais?.value, form);
   const q = normalizar(inp.value).trim();
   let vals = todas;
   if (filtrar && q) {
